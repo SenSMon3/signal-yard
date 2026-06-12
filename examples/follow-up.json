@@ -1,0 +1,11 @@
+{
+  "action": "created",
+  "repository": { "full_name": "paperkite/app" },
+  "issue": { "number": 42 },
+  "comment": {
+    "id": 702,
+    "user": { "type": "User", "login": "ada" },
+    "body": "/yard reply I meant `share links`, not the file."
+  },
+  "sender": { "login": "ada" }
+}
