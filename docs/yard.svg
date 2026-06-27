@@ -1,0 +1,273 @@
+<svg id="yard" viewBox="0 0 768 332" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>Signal Yard</title>
+  <style>
+    /* The illustration holds the final state in static renderers. */
+    @media (prefers-reduced-motion: no-preference) {
+      #sparkles { animation: glint 3s ease-in-out infinite alternate }
+      #train-A { animation: a 12s ease-in-out infinite }
+      #train-B { animation: b 12s ease-in-out infinite }
+      #route-A { animation: lineA 12s ease-in-out infinite }
+      #route-B { animation: lineB 12s ease-in-out infinite }
+      #route-old, #gate { animation: divert 12s ease-in-out infinite }
+      #switch { animation: blade 12s ease-in-out infinite; transform-origin: 222px 164px }
+      #ghost { animation: retire 12s linear infinite }
+      #stop { animation: stop 12s ease-in-out infinite }
+      #mail-A { animation: deliveredA 12s step-end infinite }
+      #mail-B { animation: deliveredB 12s step-end infinite }
+      #letter-A { animation: pendingA 12s step-end infinite }
+      #letter-B { animation: pendingB 12s step-end infinite }
+    }
+    @keyframes glint { to { opacity: .22 } }
+    @keyframes a {
+      0%, 4% { transform: translate(137px,158px) }
+      18% { transform: translate(222px,158px); opacity: 1 }
+      19%, 25% { transform: translate(137px,158px); opacity: 0 }
+      31% { transform: translate(137px,158px); opacity: 1 }
+      68%, 96% { transform: translate(594px,158px); opacity: 1 }
+      100% { transform: translate(594px,158px); opacity: 0 }
+    }
+    @keyframes b {
+      0%, 8% { transform: translate(137px,286px) }
+      50%, 96% { transform: translate(594px,286px); opacity: 1 }
+      100% { transform: translate(594px,286px); opacity: 0 }
+    }
+    @keyframes lineA {
+      0%, 4%, 24%, 31% { stroke-dashoffset: 591 }
+      18% { stroke-dashoffset: 506 }
+      68% { stroke-dashoffset: 134 }
+      70%, 96% { stroke-dashoffset: 0 }
+      100% { stroke-dashoffset: 686 }
+    }
+    @keyframes lineB {
+      0%, 8% { stroke-dashoffset: 591 }
+      50% { stroke-dashoffset: 134 }
+      52%, 96% { stroke-dashoffset: 0 }
+      100% { stroke-dashoffset: 686 }
+    }
+    @keyframes blade {
+      0%, 16%, 35%, 100% { transform: rotate(0deg) }
+      19%, 30% { transform: rotate(15deg) }
+    }
+    @keyframes divert {
+      0%, 16%, 100% { opacity: .08 }
+      21%, 96% { opacity: 1 }
+    }
+    @keyframes retire {
+      0%, 18% { transform: translate(222px,158px); opacity: 0 }
+      19% { transform: translate(223px,158px); opacity: 1 }
+      23% { transform: translate(260px,168px) rotate(27deg) }
+      27% { transform: translate(294px,196px) rotate(38deg) }
+      31% { transform: translate(335px,220px) rotate(9deg) }
+      35% { transform: translate(380px,222px) }
+      42%, 73% { transform: translate(465px,222px) }
+      77% { transform: translate(492px,222px) }
+      80%, 96% { transform: translate(471px,222px); opacity: 1 }
+      100% { transform: translate(471px,222px); opacity: 0 }
+    }
+    @keyframes stop {
+      0%, 76%, 100% { opacity: 0 }
+      77%, 96% { opacity: 1 }
+    }
+    @keyframes deliveredA { 0%, 100% { opacity: 0 } 70% { opacity: 1 } }
+    @keyframes deliveredB { 0%, 100% { opacity: 0 } 52% { opacity: 1 } }
+    @keyframes pendingA { 0%, 100% { opacity: 1 } 70% { opacity: 0 } }
+    @keyframes pendingB { 0%, 100% { opacity: 1 } 52% { opacity: 0 } }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#213263"/>
+      <stop offset=".48" stop-color="#555b96"/>
+      <stop offset=".83" stop-color="#e1878a"/>
+      <stop offset="1" stop-color="#ffba82"/>
+    </linearGradient>
+    <linearGradient id="ground" x2="0" y2="1">
+      <stop stop-color="#1d3853"/>
+      <stop offset="1" stop-color="#142944"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#ffdb83" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#ffc454" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#fff6bc" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="gravel" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="3" r=".8" fill="#96b8e9" opacity=".23"/>
+    </pattern>
+    <pattern id="windows" width="7" height="6" patternUnits="userSpaceOnUse">
+      <path d="M1 2h3" stroke="#ffcd82" stroke-width="2"/>
+    </pattern>
+    <g id="spark" fill="#ffe9be">
+      <path d="M0-4 1-1 4 0 1 1 0 4-1 1-4 0-1-1Z"/>
+    </g>
+    <path id="pine" d="M-2 0v-6h-9l7-9h-5l7-11h-4l6-15 6 15H3l7 11H5l7 9H2v6Z"/>
+    <g id="trees">
+      <use href="#pine"/>
+      <use href="#pine" transform="translate(13) scale(.63)"/>
+      <use href="#pine" transform="translate(23) scale(.88)"/>
+      <use href="#pine" transform="translate(38) scale(1.3)"/>
+      <use href="#pine" transform="translate(54) scale(.85)"/>
+    </g>
+    <g id="lamp">
+      <path d="M0 0v-27m-3 27h6m-7-34h8l-4-3Z" fill="#10233e" stroke="#10233e" stroke-width="2"/>
+      <path d="M-3-33h6l-1 6h-4Z" fill="#fff7c8"/>
+      <circle cy="-30" r="16" fill="url(#light)"/>
+    </g>
+    <g id="signal">
+      <path d="M0 0v-14m-6 14H6" stroke="#9db1c6" stroke-width="3"/>
+      <rect x="-8" y="-39" width="16" height="27" rx="8" stroke="#9fb7d2" stroke-width="1.4" fill="#0e1d38"/>
+      <circle cy="-31" r="3.8" fill="#854152"/>
+      <circle cy="-21" r="4.3" fill="currentColor"/>
+      <circle cy="-21" r="9" fill="currentColor" opacity=".18"/>
+    </g>
+    <g id="train">
+      <ellipse cx="0" cy="1.5" rx="64" ry="4" fill="#081831" opacity=".7"/>
+      <path d="M48-10 103-26V2L48-7Z" fill="url(#beam)"/>
+      <g fill="#101e35" stroke="#101e35" stroke-width="2">
+        <path d="M-51-6H39M-61-10H51" stroke-width="4"/>
+        <path d="M-54-8v-5h91v5Z"/>
+      </g>
+      <g fill="#091833" stroke="#aebccb" stroke-width="1.6">
+        <circle cx="-45" cy="-5" r="4.5"/><circle cx="-26" cy="-5" r="4.5"/>
+        <circle cx="0" cy="-5" r="4.5"/><circle cx="33" cy="-5" r="4.5"/>
+      </g>
+      <path d="M-1-30 9-36l-6-4m-5 0h12" stroke="#b4c9df" stroke-width="2"/>
+      <path d="M-59-9v-17a5 5 0 0 1 5-5h36a4 4 0 0 1 4 4v18ZM-10-9v-18a4 4 0 0 1 4-4h29c12 0 26 12 30 18q3 4-3 4Z" fill="currentColor" stroke="#091c35" stroke-width="1.6"/>
+      <path d="M-54-30h35M-6-30h31" stroke="#fff" stroke-opacity=".8" stroke-width="1.5"/>
+      <path d="M-58-13h43m6 0h59" stroke="#fffee3" stroke-width="2"/>
+      <path d="M22-27h9q9 3 14 10H25Z" fill="#172d48"/>
+      <path d="M31-26q8 3 12 8" stroke="#80afce" stroke-width="1.5"/>
+      <rect x="-5" y="-26" width="9" height="8" rx="2" fill="#112644"/>
+      <rect x="8" y="-26" width="9" height="8" rx="2" fill="#112644"/>
+      <path d="M-3-21h5m8 0h5" stroke="#ffe8ae" stroke-width="3.5" stroke-linecap="butt"/>
+      <path d="M-46-27h19v12h-19Z" fill="#ffffe7" stroke="#18304a" stroke-width="1.4"/>
+      <path d="m-45-26 8.5 6 8.5-6" stroke="#18304a" stroke-width="1.4"/>
+      <path d="M48-14h3m-109 2v-4" stroke="#fff6ca" stroke-width="2.5"/>
+    </g>
+    <path id="trunk-A" d="M42 164H728"/>
+    <path id="trunk-B" d="M42 292H728"/>
+    <path id="spur" d="M218 164C292 164 281 228 356 228H557"/>
+    <g id="rails">
+      <use href="#trunk-A"/><use href="#trunk-B"/><use href="#spur"/>
+    </g>
+    <g id="terminus">
+      <circle r="23" fill="#12243f" stroke="#0c1b34" stroke-width="4"/>
+      <circle r="21" stroke="currentColor" stroke-width="3"/>
+    </g>
+    <path id="mail" d="M-11-7h22V7h-22Zm0 1L0 2l11-8" stroke="currentColor" stroke-width="2"/>
+    <path id="check" d="m-10 0 7 7L11-8" stroke="currentColor" stroke-width="4"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h768v126H0Z"/>
+  <g stroke="#ffe5c6" stroke-width="1.9" stroke-dasharray=".1 1">
+    <path d="M13 35h.1m25-21h.1m50 16h.1m31-16h.1m46 3h.1m63-7h.1m32 26h.1m92-20h.1m35 9h.1m66-10h.1m35 8h.1m87-10h.1m95 16h.1m34-14h.1"/>
+    <path d="M69 48h.1m82-21h.1m60 7h.1m80-16h.1m26 16h.1m82 15h.1m20-35h.1m49 24h.1m57-21h.1m24 13h.1m104-6h.1m28 17h.1m36-13h.1m40-8h.1"/>
+  </g>
+  <g id="sparkles">
+    <use href="#spark" x="56" y="29"/><use href="#spark" x="200" y="22"/>
+    <use href="#spark" x="364" y="37"/><use href="#spark" x="537" y="39"/>
+    <use href="#spark" x="715" y="36"/>
+  </g>
+  <circle cx="610" cy="46" r="61" fill="url(#light)" opacity=".56"/>
+  <circle cx="610" cy="46" r="22" fill="#ffdeb1"/>
+  <path d="M577 53h53m-24 3h42m-70 6h84M262 43h62m-68 4h35M32 42h34m-25 6h42M413 55h59m-32 5h45" stroke="#ffcbac" opacity=".55" stroke-width="1.5"/>
+  <path d="M0 65 39 48l36 25 43-13 21 20 48-12 33 7 40-19 17 6 53-31 24 15 7-3 54 29 23-7 30 5 40-19 42 24 31-16 54 21 66-42 38 30 29-16v71H0Z" fill="#525780"/>
+  <path d="m286 57 44-26 24 15 7-3 34 19-34-12-11 2-22-11-5 10-4-5ZM652 63l39-25 30 24-29-14-4 6-5-4ZM492 59l16-8 26 15-24-8-5 4Z" fill="#f9bbab" opacity=".78"/>
+  <path d="M0 53 81 87l90-12 64 17 81-28 82 18 52-5 61 16 45-15 21 5 71-18 30 3 90-25v77H0Z" fill="#384770"/>
+  <g fill="#2d3e65">
+    <use href="#trees" transform="translate(221 98) scale(.5)"/>
+    <use href="#trees" transform="translate(255 90) scale(.5)"/>
+    <use href="#trees" transform="translate(462 105) scale(.68)"/>
+    <use href="#trees" transform="translate(498 110) scale(.7)"/>
+    <use href="#trees" transform="translate(645 95) scale(.65)"/>
+    <use href="#trees" transform="translate(687 86) scale(.65)"/>
+  </g>
+  <path d="M0 94h47V82h18v16h19v-8h9v17h165v-7h22V86h20v-6h16v6h11V75h18v12h26v7h15V76h9V65h19v10h9v17h8V80h24v17h75V86h14V76h14V61h8v15h7v21h15V84h31V74h11v9h36v20h102v25H0Z" fill="#253b5e"/>
+  <path d="M283 94h13v-4h-13Zm20-10h10v9h-10Zm26-6h11v8h-11Zm60 2h5v9h-5Zm21-11h11v5h-11Zm-8 10h24v8h-24Zm44 5h12v6h-12Zm112-4h8v7h-8Zm12-12h4v20h-4Zm33 18h16v8h-16Z" fill="url(#windows)"/>
+  <g fill="#172c4a">
+    <use href="#trees" transform="translate(-4 117) scale(1.42)"/>
+    <use href="#trees" transform="translate(682 115) scale(1.1)"/>
+    <use href="#trees" transform="translate(738 115) scale(1.55)"/>
+    <use href="#trees" transform="translate(269 116) scale(.88)"/>
+    <use href="#trees" transform="translate(454 116) scale(.78)"/>
+    <path d="M0 102q22 0 44 7t40 0h98l38-4 122 3 91-9 129 8 45-10 72 8 89-12v35H0Z"/>
+  </g>
+  <g stroke="#172541">
+    <path d="M-5 37Q25 51 58 43q93 20 192 12 48 13 118 9 81 20 170 4 57 12 128-9 48 6 109-20M-4 39Q29 54 58 47q93 20 192 12 48 13 118 9 81 20 170 4 57 12 128-9 48 6 109-20" stroke-width="1.2"/>
+    <path d="M58 115V39m-8 6h16m184 67V51m-8 6h16m110 56V60m-8 6h16m162 48V64m-8 6h16m120 43V55m-8 6h16" stroke-width="3"/>
+  </g>
+  <g stroke="#101e3b" stroke-width="2">
+    <path d="M89 113V76h136v37Z" fill="#9a5553"/>
+    <path d="M82 79 96 60h116l19 19Z" fill="#e27950"/>
+    <path d="M92 74h126m-120-8h112" stroke="#a84844"/>
+    <path d="M93 89h130v23H93Z" fill="#ffc97d"/>
+    <path d="M102 90v22m14-22v22m12-22v22m68-22v22m14-22v22m-117-13h130" stroke="#883f37"/>
+    <path d="M73 87h165l-9-8H85Z" fill="#334369"/>
+    <path d="M78 88v24m154-24v24" stroke-width="3"/>
+    <path d="M136 112V60l20-18 21 18v52Z" fill="#ffe0ab"/>
+    <path d="M131 63 156 40l27 23" stroke-width="6"/>
+    <path d="M131 61 156 38l27 23" stroke="#f49454" stroke-width="3"/>
+    <circle cx="156.5" cy="66" r="10.5" fill="#fff8cc"/>
+    <path d="M156.5 60v6l5 3" stroke-width="1.8"/>
+    <path d="M146 113V91a10 10 0 0 1 21 0v22Z" fill="#a4503d"/>
+    <path d="M151 89h11v12h-11Z" fill="#ffd874"/>
+    <path d="M156 37V23m1 0 18 4-18 4Z" fill="#f97a4d" stroke-width="1.5"/>
+    <path d="M68 113h177v5H68Z" fill="#b57658"/>
+    <path d="M579 111V91h64v20Z" fill="#53628a"/>
+    <path d="M567 91h89l-14-12h-61Z" fill="#b56556"/>
+    <path d="M586 96h50v14h-50Z" fill="#ffbc6e"/>
+    <path d="M596 96v14m10-14v14m10-14v14m10-14v14"/>
+    <path d="M561 113h100" stroke-width="4"/>
+  </g>
+  <use href="#lamp" x="79" y="111"/><use href="#lamp" x="233" y="111"/>
+  <use href="#lamp" x="345" y="114"/><use href="#lamp" x="440" y="114"/>
+  <use href="#lamp" x="558" y="114"/><use href="#lamp" x="676" y="114"/>
+  <path d="M0 115h768" stroke="#ffbf6d" stroke-width="1.2" opacity=".6"/>
+  <path d="M0 116h768v216H0Z" fill="url(#ground)"/>
+  <path d="M0 116h768v216H0Z" fill="url(#gravel)"/>
+  <g stroke-linecap="butt">
+    <use href="#rails" stroke="#0c1c35" stroke-width="19"/>
+    <use href="#rails" stroke="#3b526a" stroke-width="17" stroke-dasharray="4 6"/>
+    <use href="#rails" stroke="#6e859d" stroke-width="11"/>
+    <use href="#rails" stroke="#1d334c" stroke-width="7"/>
+    <use id="route-A" href="#trunk-A" stroke="#52dfca" stroke-width="4" stroke-dasharray="686" stroke-dashoffset="0"/>
+    <use id="route-B" href="#trunk-B" stroke="#ffb55c" stroke-width="4" stroke-dasharray="686" stroke-dashoffset="0"/>
+    <use id="route-old" href="#spur" stroke="#ff847c" stroke-width="3" stroke-dasharray="7 5"/>
+  </g>
+  <circle cx="222" cy="164" r="6.5" fill="#102541" stroke="#a9c4d2" stroke-width="2"/>
+  <path id="switch" d="M222 164h35" stroke="#ffe098" stroke-width="4"/>
+  <use id="signal-A" href="#signal" x="663" y="157" color="#5be4c7"/>
+  <use id="signal-B" href="#signal" x="663" y="285" color="#5be4c7"/>
+  <g id="gate" color="#ff8d82">
+    <path d="M556 226v-25m-7 26h14" stroke="#14213d" stroke-width="8"/>
+    <path d="M556 226v-25m-7 26h14" stroke="currentColor" stroke-width="4"/>
+    <path d="M546 199h20v10h-20Z" fill="#182740" stroke="currentColor" stroke-width="2"/>
+    <path d="m547 207 6-6m1 6 6-6m1 6 4-4" stroke="currentColor" stroke-width="3"/>
+    <circle cy="193" cx="556" r="4" fill="currentColor"/>
+  </g>
+  <g color="#54e1ca">
+    <use x="42" y="164" href="#terminus"/>
+    <text x="42" y="172" font-family="Arial, sans-serif" font-weight="bold" font-size="23" fill="currentColor" text-anchor="middle">A</text>
+    <g transform="translate(728 164)">
+      <use href="#terminus"/>
+      <use id="letter-A" href="#mail" opacity="0"/>
+      <use id="mail-A" href="#check"/>
+    </g>
+    <g id="train-A" transform="translate(594 158)"><use href="#train"/></g>
+  </g>
+  <g color="#ffb75b">
+    <use x="42" y="292" href="#terminus"/>
+    <text x="42" y="300" font-family="Arial, sans-serif" font-weight="bold" font-size="23" fill="currentColor" text-anchor="middle">B</text>
+    <g transform="translate(728 292)">
+      <use href="#terminus"/>
+      <use id="letter-B" href="#mail" opacity="0"/>
+      <use id="mail-B" href="#check"/>
+    </g>
+    <g id="train-B" transform="translate(594 286)"><use href="#train"/></g>
+  </g>
+  <g id="ghost" color="#ff867e" transform="translate(471 222)"><use href="#train"/></g>
+  <g id="stop" stroke="#ff8d82" transform="translate(608 212)">
+    <circle r="20" stroke-width="2.5"/>
+    <path d="M-7-7 7 7M7-7-7 7" stroke-width="4"/>
+  </g>
+</svg>

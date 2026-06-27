@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-zh="Signal Yard · 智能体调度回放">Signal Yard · Agent replay</title>
+  <meta name="description" content="Replay two concurrent agent requests. Follow a change of plan, a worker crash or a clarification through to the local outbox.">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="yard.css">
+  <script defer src="runs.js"></script>
+  <script defer src="yard.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><img src="mark.svg" width="36" height="36" alt="">Signal Yard</div>
+    <div id="demo-nav">
+      <div class="demo-links" role="navigation" aria-label="Demo navigation" data-zh-label="演示导航">
+        <a class="demo-home" href="https://sensmon3.github.io/demos/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          <span data-zh="返回合集">All demos</span>
+        </a>
+        <button type="button" class="demo-switch" aria-controls="demo-list" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+          <span data-zh="切换项目">Switch demo</span>
+          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="demo-list" class="demo-list" hidden>
+          <a class="demo-item" href="https://sensmon3.github.io/model-ferry/">
+            <svg class="demo-glyph" style="background:#ffefd2;color:#70521b" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12V6h10v6M12 6V3M3 12l9-3 9 3-3 6H6zM2 21l4-1 4 1 4-1 4 1 4-1"/></svg>
+            <span>Model Ferry<small><span data-zh="模型故障切换">LLM failover</span></small></span>
+          </a>
+          <a class="demo-item" href="https://sensmon3.github.io/triage-desk/">
+            <svg class="demo-glyph" style="background:#d9f4ea;color:#126552" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>
+            <span>Triage Desk<small><span data-zh="AI 工单分流">AI ticket routing</span></small></span>
+          </a>
+          <a class="demo-item" href="https://sensmon3.github.io/tool-receipts/">
+            <svg class="demo-glyph" style="background:#e1eaff;color:#204fc4" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6m-6 4h3"/></svg>
+            <span>Tool Receipts<small><span data-zh="重试时避免重复打印">Safe retries</span></small></span>
+          </a>
+          <a class="demo-item" href="https://sensmon3.github.io/source-window/">
+            <svg class="demo-glyph" style="background:#e5eaff;color:#334cab" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 20H5V3h10l4 4v4M14 3v5h5M8 9h3M8 13h2M19 16a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0m-1 2 4 4"/></svg>
+            <span>Source Window<small><span data-zh="核对 RAG 引用">RAG citation checks</span></small></span>
+          </a>
+          <a class="demo-item" href="https://sensmon3.github.io/redis-inference-queue/">
+            <svg class="demo-glyph" style="background:#e7f3df;color:#286340" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4zM2 12l10 4 10-4M2 17l10 4 10-4"/></svg>
+            <span>Redis Queue<small><span data-zh="接手中断的任务">Worker recovery</span></small></span>
+          </a>
+          <a class="demo-item" href="https://sensmon3.github.io/batch-lane/">
+            <svg class="demo-glyph" style="background:#ece6ff;color:#5c419e" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
+            <span>Batch Lane<small><span data-zh="合并推理请求">Batched inference</span></small></span>
+          </a>
+          <span class="demo-item" aria-current="page">
+            <svg class="demo-glyph" style="background:#ffe9cf;color:#954219" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18m0-9c8 0 13-3 13-8M5 16h13M15 13l3 3-3 3M15 5l3-2 2 3"/></svg>
+            <span>Signal Yard<small><span data-zh="智能体调度">Agent harness</span></small></span>
+            <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+    <nav>
+      <a class="method-link" href="#method" data-zh="本地复现">Run locally</a>
+      <a id="source" href="https://github.com/SenSMon3/signal-yard">GitHub <span aria-hidden="true">↗</span></a>
+      <button id="language" type="button" lang="zh-CN">中文</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div>
+      <div class="eyebrow">
+        <svg width="32" height="16" viewBox="0 0 32 16" aria-hidden="true">
+          <path d="M1 13h30m-24 0C18 13 13 3 23 3h8" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="26" cy="3" r="3" fill="#dd632e"/>
+        </svg>
+        <span data-zh="本地智能体 · 调度回放">Local agent harness</span>
+      </div>
+      <h1><span data-zh="两条对话，">Two threads.</span> <em data-zh="一个收件箱。">One inbox.</em></h1>
+    </div>
+    <p data-zh="两条请求同时处理。用户改口、执行器崩溃，或是需要追问时，哪条回复能进入发件箱？">Two requests run in parallel. When a user changes direction or a worker goes offline, which replies make it through?</p>
+  </section>
+
+  <noscript>Enable JavaScript to replay these events, or read the <a href="runs.js">recorded runs</a>.</noscript>
+  <p id="error" hidden role="alert"></p>
+  <section id="replay" aria-label="Recorded runs" data-zh-label="场景回放">
+    <div id="scenarios" role="group" aria-label="Choose a run" data-zh-label="选择场景"></div>
+    <div class="board">
+      <div class="console">
+        <div class="landscape" aria-hidden="true">
+          <svg id="yard" viewBox="0 0 768 332" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1">
+                <stop stop-color="#213263"/>
+                <stop offset=".48" stop-color="#555b96"/>
+                <stop offset=".83" stop-color="#e1878a"/>
+                <stop offset="1" stop-color="#ffba82"/>
+              </linearGradient>
+              <linearGradient id="ground" x2="0" y2="1">
+                <stop stop-color="#1d3853"/>
+                <stop offset="1" stop-color="#142944"/>
+              </linearGradient>
+              <radialGradient id="light">
+                <stop stop-color="#ffdb83" stop-opacity=".65"/>
+                <stop offset="1" stop-color="#ffc454" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="beam">
+                <stop stop-color="#fff6bc" stop-opacity=".65"/>
+                <stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/>
+              </linearGradient>
+              <pattern id="gravel" width="18" height="18" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="3" r=".8" fill="#96b8e9" opacity=".23"/>
+              </pattern>
+              <pattern id="windows" width="7" height="6" patternUnits="userSpaceOnUse">
+                <path d="M1 2h3" stroke="#ffcd82" stroke-width="2"/>
+              </pattern>
+              <g id="spark" fill="#ffe9be">
+                <path d="M0-4 1-1 4 0 1 1 0 4-1 1-4 0-1-1Z"/>
+              </g>
+              <path id="pine" d="M-2 0v-6h-9l7-9h-5l7-11h-4l6-15 6 15H3l7 11H5l7 9H2v6Z"/>
+              <g id="trees">
+                <use href="#pine"/>
+                <use href="#pine" transform="translate(13) scale(.63)"/>
+                <use href="#pine" transform="translate(23) scale(.88)"/>
+                <use href="#pine" transform="translate(38) scale(1.3)"/>
+                <use href="#pine" transform="translate(54) scale(.85)"/>
+              </g>
+              <g id="lamp">
+                <path d="M0 0v-27m-3 27h6m-7-34h8l-4-3Z" fill="#10233e" stroke="#10233e" stroke-width="2"/>
+                <path d="M-3-33h6l-1 6h-4Z" fill="#fff7c8"/>
+                <circle cy="-30" r="16" fill="url(#light)"/>
+              </g>
+              <g id="signal">
+                <path d="M0 0v-14m-6 14H6" stroke="#9db1c6" stroke-width="3"/>
+                <rect x="-8" y="-39" width="16" height="27" rx="8" stroke="#9fb7d2" stroke-width="1.4" fill="#0e1d38"/>
+                <circle cy="-31" r="3.8" fill="#854152"/>
+                <circle cy="-21" r="4.3" fill="currentColor"/>
+                <circle cy="-21" r="9" fill="currentColor" opacity=".18"/>
+              </g>
+              <g id="train">
+                <ellipse cx="0" cy="1.5" rx="64" ry="4" fill="#081831" opacity=".7"/>
+                <path d="M48-10 103-26V2L48-7Z" fill="url(#beam)"/>
+                <g fill="#101e35" stroke="#101e35" stroke-width="2">
+                  <path d="M-51-6H39M-61-10H51" stroke-width="4"/>
+                  <path d="M-54-8v-5h91v5Z"/>
+                </g>
+                <g fill="#091833" stroke="#aebccb" stroke-width="1.6">
+                  <circle cx="-45" cy="-5" r="4.5"/><circle cx="-26" cy="-5" r="4.5"/>
+                  <circle cx="0" cy="-5" r="4.5"/><circle cx="33" cy="-5" r="4.5"/>
+                </g>
+                <path d="M-1-30 9-36l-6-4m-5 0h12" stroke="#b4c9df" stroke-width="2"/>
+                <path d="M-59-9v-17a5 5 0 0 1 5-5h36a4 4 0 0 1 4 4v18ZM-10-9v-18a4 4 0 0 1 4-4h29c12 0 26 12 30 18q3 4-3 4Z" fill="currentColor" stroke="#091c35" stroke-width="1.6"/>
+                <path d="M-54-30h35M-6-30h31" stroke="#fff" stroke-opacity=".8" stroke-width="1.5"/>
+                <path d="M-58-13h43m6 0h59" stroke="#fffee3" stroke-width="2"/>
+                <path d="M22-27h9q9 3 14 10H25Z" fill="#172d48"/>
+                <path d="M31-26q8 3 12 8" stroke="#80afce" stroke-width="1.5"/>
+                <rect x="-5" y="-26" width="9" height="8" rx="2" fill="#112644"/>
+                <rect x="8" y="-26" width="9" height="8" rx="2" fill="#112644"/>
+                <path d="M-3-21h5m8 0h5" stroke="#ffe8ae" stroke-width="3.5" stroke-linecap="butt"/>
+                <path d="M-46-27h19v12h-19Z" fill="#ffffe7" stroke="#18304a" stroke-width="1.4"/>
+                <path d="m-45-26 8.5 6 8.5-6" stroke="#18304a" stroke-width="1.4"/>
+                <path d="M48-14h3m-109 2v-4" stroke="#fff6ca" stroke-width="2.5"/>
+              </g>
+              <path id="trunk-A" d="M42 164H728"/>
+              <path id="trunk-B" d="M42 292H728"/>
+              <path id="spur" d="M218 164C292 164 281 228 356 228H557"/>
+              <g id="rails">
+                <use href="#trunk-A"/><use href="#trunk-B"/><use href="#spur"/>
+              </g>
+              <g id="terminus">
+                <circle r="23" fill="#12243f" stroke="#0c1b34" stroke-width="4"/>
+                <circle r="21" stroke="currentColor" stroke-width="3"/>
+              </g>
+              <path id="mail" d="M-11-7h22V7h-22Zm0 1L0 2l11-8" stroke="currentColor" stroke-width="2"/>
+              <path id="check" d="m-10 0 7 7L11-8" stroke="currentColor" stroke-width="4"/>
+              <path id="ask" d="M-7-5a7 6 0 1 1 11 5Q0 2 0 5m0 5v.2" stroke="currentColor" stroke-width="3.4"/>
+            </defs>
+            <path fill="url(#sky)" d="M0 0h768v126H0Z"/>
+            <g stroke="#ffe5c6" stroke-width="1.9" stroke-dasharray=".1 1">
+              <path d="M13 35h.1m25-21h.1m50 16h.1m31-16h.1m46 3h.1m63-7h.1m32 26h.1m92-20h.1m35 9h.1m66-10h.1m35 8h.1m87-10h.1m95 16h.1m34-14h.1"/>
+              <path d="M69 48h.1m82-21h.1m60 7h.1m80-16h.1m26 16h.1m82 15h.1m20-35h.1m49 24h.1m57-21h.1m24 13h.1m104-6h.1m28 17h.1m36-13h.1m40-8h.1"/>
+            </g>
+            <g id="sparkles">
+              <use href="#spark" x="56" y="29"/><use href="#spark" x="200" y="22"/>
+              <use href="#spark" x="364" y="37"/><use href="#spark" x="537" y="39"/>
+              <use href="#spark" x="715" y="36"/>
+            </g>
+            <circle cx="610" cy="46" r="61" fill="url(#light)" opacity=".56"/>
+            <circle cx="610" cy="46" r="22" fill="#ffdeb1"/>
+            <path d="M577 53h53m-24 3h42m-70 6h84M262 43h62m-68 4h35M32 42h34m-25 6h42M413 55h59m-32 5h45" stroke="#ffcbac" opacity=".55" stroke-width="1.5"/>
+            <path d="M0 65 39 48l36 25 43-13 21 20 48-12 33 7 40-19 17 6 53-31 24 15 7-3 54 29 23-7 30 5 40-19 42 24 31-16 54 21 66-42 38 30 29-16v71H0Z" fill="#525780"/>
+            <path d="m286 57 44-26 24 15 7-3 34 19-34-12-11 2-22-11-5 10-4-5ZM652 63l39-25 30 24-29-14-4 6-5-4ZM492 59l16-8 26 15-24-8-5 4Z" fill="#f9bbab" opacity=".78"/>
+            <path d="M0 53 81 87l90-12 64 17 81-28 82 18 52-5 61 16 45-15 21 5 71-18 30 3 90-25v77H0Z" fill="#384770"/>
+            <g fill="#2d3e65">
+              <use href="#trees" transform="translate(221 98) scale(.5)"/>
+              <use href="#trees" transform="translate(255 90) scale(.5)"/>
+              <use href="#trees" transform="translate(462 105) scale(.68)"/>
+              <use href="#trees" transform="translate(498 110) scale(.7)"/>
+              <use href="#trees" transform="translate(645 95) scale(.65)"/>
+              <use href="#trees" transform="translate(687 86) scale(.65)"/>
+            </g>
+            <path d="M0 94h47V82h18v16h19v-8h9v17h165v-7h22V86h20v-6h16v6h11V75h18v12h26v7h15V76h9V65h19v10h9v17h8V80h24v17h75V86h14V76h14V61h8v15h7v21h15V84h31V74h11v9h36v20h102v25H0Z" fill="#253b5e"/>
+            <path d="M283 94h13v-4h-13Zm20-10h10v9h-10Zm26-6h11v8h-11Zm60 2h5v9h-5Zm21-11h11v5h-11Zm-8 10h24v8h-24Zm44 5h12v6h-12Zm112-4h8v7h-8Zm12-12h4v20h-4Zm33 18h16v8h-16Z" fill="url(#windows)"/>
+            <g fill="#172c4a">
+              <use href="#trees" transform="translate(-4 117) scale(1.42)"/>
+              <use href="#trees" transform="translate(682 115) scale(1.1)"/>
+              <use href="#trees" transform="translate(738 115) scale(1.55)"/>
+              <use href="#trees" transform="translate(269 116) scale(.88)"/>
+              <use href="#trees" transform="translate(454 116) scale(.78)"/>
+              <path d="M0 102q22 0 44 7t40 0h98l38-4 122 3 91-9 129 8 45-10 72 8 89-12v35H0Z"/>
+            </g>
+            <g stroke="#172541">
+              <path d="M-5 37Q25 51 58 43q93 20 192 12 48 13 118 9 81 20 170 4 57 12 128-9 48 6 109-20M-4 39Q29 54 58 47q93 20 192 12 48 13 118 9 81 20 170 4 57 12 128-9 48 6 109-20" stroke-width="1.2"/>
+              <path d="M58 115V39m-8 6h16m184 67V51m-8 6h16m110 56V60m-8 6h16m162 48V64m-8 6h16m120 43V55m-8 6h16" stroke-width="3"/>
+            </g>
+            <g stroke="#101e3b" stroke-width="2">
+              <path d="M89 113V76h136v37Z" fill="#9a5553"/>
+              <path d="M82 79 96 60h116l19 19Z" fill="#e27950"/>
+              <path d="M92 74h126m-120-8h112" stroke="#a84844"/>
+              <path d="M93 89h130v23H93Z" fill="#ffc97d"/>
+              <path d="M102 90v22m14-22v22m12-22v22m68-22v22m14-22v22m-117-13h130" stroke="#883f37"/>
+              <path d="M73 87h165l-9-8H85Z" fill="#334369"/>
+              <path d="M78 88v24m154-24v24" stroke-width="3"/>
+              <path d="M136 112V60l20-18 21 18v52Z" fill="#ffe0ab"/>
+              <path d="M131 63 156 40l27 23" stroke-width="6"/>
+              <path d="M131 61 156 38l27 23" stroke="#f49454" stroke-width="3"/>
+              <circle cx="156.5" cy="66" r="10.5" fill="#fff8cc"/>
+              <path d="M156.5 60v6l5 3" stroke-width="1.8"/>
+              <path d="M146 113V91a10 10 0 0 1 21 0v22Z" fill="#a4503d"/>
+              <path d="M151 89h11v12h-11Z" fill="#ffd874"/>
+              <path d="M156 37V23m1 0 18 4-18 4Z" fill="#f97a4d" stroke-width="1.5"/>
+              <path d="M68 113h177v5H68Z" fill="#b57658"/>
+              <path d="M579 111V91h64v20Z" fill="#53628a"/>
+              <path d="M567 91h89l-14-12h-61Z" fill="#b56556"/>
+              <path d="M586 96h50v14h-50Z" fill="#ffbc6e"/>
+              <path d="M596 96v14m10-14v14m10-14v14m10-14v14"/>
+              <path d="M561 113h100" stroke-width="4"/>
+            </g>
+            <use href="#lamp" x="79" y="111"/><use href="#lamp" x="233" y="111"/>
+            <use href="#lamp" x="345" y="114"/><use href="#lamp" x="440" y="114"/>
+            <use href="#lamp" x="558" y="114"/><use href="#lamp" x="676" y="114"/>
+            <path d="M0 115h768" stroke="#ffbf6d" stroke-width="1.2" opacity=".6"/>
+            <path d="M0 116h768v216H0Z" fill="url(#ground)"/>
+            <path d="M0 116h768v216H0Z" fill="url(#gravel)"/>
+            <g stroke-linecap="butt">
+              <use href="#rails" stroke="#0c1c35" stroke-width="19"/>
+              <use href="#rails" stroke="#3b526a" stroke-width="17" stroke-dasharray="4 6"/>
+              <use href="#rails" stroke="#6e859d" stroke-width="11"/>
+              <use href="#rails" stroke="#1d334c" stroke-width="7"/>
+              <use id="route-A" href="#trunk-A" stroke="#52dfca" stroke-width="4" stroke-dasharray="686" stroke-dashoffset="686"/>
+              <use id="route-B" href="#trunk-B" stroke="#ffb55c" stroke-width="4" stroke-dasharray="686" stroke-dashoffset="686"/>
+              <use id="route-old" href="#spur" stroke="#ff847c" stroke-width="3" stroke-dasharray="7 5" opacity="0"/>
+            </g>
+            <circle cx="222" cy="164" r="6.5" fill="#102541" stroke="#a9c4d2" stroke-width="2"/>
+            <path id="switch" d="M222 164h35" stroke="#ffe098" stroke-width="4"/>
+            <use id="signal-A" href="#signal" x="663" y="157" color="#844758"/>
+            <use id="signal-B" href="#signal" x="663" y="285" color="#844758"/>
+            <g id="gate" color="#91a2b9">
+              <path d="M556 226v-25m-7 26h14" stroke="#14213d" stroke-width="8"/>
+              <path d="M556 226v-25m-7 26h14" stroke="currentColor" stroke-width="4"/>
+              <path d="M546 199h20v10h-20Z" fill="#182740" stroke="currentColor" stroke-width="2"/>
+              <path d="m547 207 6-6m1 6 6-6m1 6 4-4" stroke="currentColor" stroke-width="3"/>
+              <circle cy="193" cx="556" r="4" fill="currentColor"/>
+              <text id="siding" x="579" y="219" fill="currentColor" font-family="Segoe UI, sans-serif" font-weight="650" font-size="18"></text>
+            </g>
+            <g color="#54e1ca">
+              <use x="42" y="164" href="#terminus"/>
+              <text x="42" y="172" font-family="Arial, sans-serif" font-weight="bold" font-size="23" fill="currentColor" text-anchor="middle">A</text>
+              <g transform="translate(728 164)">
+                <use href="#terminus"/>
+                <use id="mail-A" href="#mail"/>
+              </g>
+              <g id="train-A" transform="translate(145 158)"><use href="#train"/></g>
+            </g>
+            <g color="#ffb75b">
+              <use x="42" y="292" href="#terminus"/>
+              <text x="42" y="300" font-family="Arial, sans-serif" font-weight="bold" font-size="23" fill="currentColor" text-anchor="middle">B</text>
+              <g transform="translate(728 292)">
+                <use href="#terminus"/>
+                <use id="mail-B" href="#mail"/>
+              </g>
+              <g id="train-B" transform="translate(145 286)"><use href="#train"/></g>
+            </g>
+            <g id="ghost" color="#ff867e" transform="translate(475 222)" opacity="0"><use href="#train"/></g>
+          </svg>
+        </div>
+        <div class="controls" role="group" aria-label="Playback" data-zh-label="回放控制">
+          <button id="play" type="button">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path class="play" d="M4 1v14l11-7z"/>
+              <path class="pause" d="M3 2h4v12H3zm7 0h4v12h-4z"/>
+              <path class="replay" fill="none" stroke="currentColor" stroke-width="2" d="M3 6a6 6 0 1 1 0 5M2 1v5h5"/>
+            </svg>
+            <span></span>
+          </button>
+          <button id="prev" type="button" aria-label="Previous event" data-zh-label="上一个事件">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h2v12H2zM14 2v12L5 8z"/></svg>
+          </button>
+          <button id="next" type="button" aria-label="Next event" data-zh-label="下一个事件">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12 2h2v12h-2zM2 2v12l9-6z"/></svg>
+          </button>
+          <div class="rail">
+            <div id="ticks" aria-hidden="true"></div>
+            <input id="scrub" type="range" min="1" step="1" value="1" aria-label="Event" data-zh-label="事件位置">
+          </div>
+          <output id="position" for="scrub"></output>
+          <button id="speed" type="button"></button>
+        </div>
+        <div class="event">
+          <div class="meta"><span id="event-id"></span><span id="clock"></span></div>
+          <div id="narration" aria-live="polite" aria-atomic="true">
+            <h2 id="caption"></h2>
+            <p id="detail"></p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="outbox">
+        <div class="outbox-title">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 7H4L2 15v5h20v-5l-2-8h-2M2 15h6l1.5 2h5l1.5-2h6M12 12V2m-4 4 4-4 4 4"/>
+          </svg>
+          <h2 data-zh="本地发件箱">Local outbox</h2>
+          <span id="count"></span>
+        </div>
+        <article id="out-A" class="ticket" data-lane="A">
+          <div class="ticket-title">
+            <span class="badge">A</span>
+            <h3><span>#42</span> <span data-zh="有效期">Expiry</span></h3>
+            <span class="status"></span>
+          </div>
+          <div class="messages"></div>
+          <div class="stats"></div>
+        </article>
+        <article id="out-B" class="ticket" data-lane="B">
+          <div class="ticket-title">
+            <span class="badge">B</span>
+            <h3><span>#57</span> <span data-zh="Webhook 投递">Webhooks</span></h3>
+            <span class="status"></span>
+          </div>
+          <div class="messages"></div>
+          <div class="stats"></div>
+        </article>
+        <div class="jump-row">
+          <button type="button" id="jump">
+            <span></span>
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 14h3c5 0 4-9 9-9h4m-4-4 4 4-4 4"/>
+            </svg>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <details id="audit">
+    <summary>
+      <span data-zh="查看完整事件记录">Inspect all events</span>
+      <span id="log-count"></span>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 6 6 6 6-6"/></svg>
+    </summary>
+    <p data-zh="点击任一事件回到对应画面。时间为模拟时钟读数，播放节奏已调整，便于阅读。">Select an event to revisit it. Timestamps use a simulated clock. Playback is paced for reading.</p>
+    <ol id="rows"></ol>
+  </details>
+  <section id="method">
+    <div>
+      <div class="eyebrow" data-zh="本地复现">Run locally</div>
+      <h2 id="method-title"></h2>
+      <p id="summary"></p>
+    </div>
+    <div>
+      <pre><code id="command"></code></pre>
+      <p data-zh="在仓库根目录用 Python 3.11 或更新版本运行。回放使用预设问题和本地策略，无需模型密钥。">From the repository root, use Python 3.11 or later. This run uses sample requests and a local policy. No model key required.</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <span>Signal Yard</span>
+  <a href="runs.js" data-zh="回放数据">Recorded data</a>
+  <a href="https://github.com/SenSMon3/signal-yard/tree/main/signal_yard" data-zh="查看源码 ↗">Source code ↗</a>
+</footer>
+</body>
+</html>
