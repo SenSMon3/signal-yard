@@ -2,9 +2,19 @@
 
 [简体中文](README.zh-CN.md) · [Try the replay](https://sensmon3.github.io/signal-yard/) · [All demos](https://sensmon3.github.io/demos/)
 
-A Python agent harness for answering questions about a codebase. Several workers can read the same checkout while each conversation keeps its own history in SQLite.
+A Python agent harness for questions about a codebase. SQLite keeps the conversation and the worker's progress together.
 
-A worker finds the 30-day expiry for export files. Halfway through, the user says “I meant the share link.” It expires in 24 hours. What happens if the first worker finishes last?
+“Wait, I meant the share link.” One worker is still looking up file retention. A second worker gets the correction. Both finish. Which reply gets through?
+
+Run `python -m lab.crossing` from the repo root with Python 3.11+. No key or install needed.
+
+```text
+follow-up  A=stale   B=done  outbox=1  Share links expire after 24 hours.
+crash      A=killed  B=done  outbox=1  Exports expire after 30 days.
+drip       A=stale   B=done  outbox=1  Exports expire after 30 days.
+```
+
+The [lab](lab/crossing.py) runs a worker in a child process and talks to a scripted model over loopback HTTP. Try `python -m lab.crossing follow-up --json` to see both proposals, the SQLite events and the one reply that made it into the outbox. The [tests](tests/test_adversarial_concurrency.py) also kill the child mid-request and let the first lease expire while bytes are still arriving.
 
 [![Two workers follow separate tracks. A follow-up diverts the old answer before it reaches the inbox.](docs/yard.svg)](https://sensmon3.github.io/signal-yard/?run=redirect&step=15)
 
@@ -46,11 +56,18 @@ python -m signal_yard ask --root signal_yard/fixture --model local-model --endpo
 
 For an authenticated endpoint add `--api-key-env YARD_API_KEY` and set that variable yourself. The endpoint receives messages and tool observations, which can include source code. Use a small, trusted checkout without secrets. Keep the database outside it and use HTTPS for remote endpoints.
 
+The model CLI defaults to a 25-second socket timeout and a 45-second budget for the connected HTTP exchange. Use `--response-budget 35 --ttl 60` to leave more time for connection setup. [Timing details](OPERATIONS.md#limits-worth-knowing).
+
+## Can I trust the quote?
+
+A model can cite “24 hours” perfectly and still say “999 hours.” The [counterexample](tests/test_evidence.py) is a test. Signal Yard checks that the quote was observed and is still on disk. It rejects a lone letter or punctuation. It cannot tell whether the answer follows from a source.
+
+For literal output, add `--quotes-only` to `ask` or to every `work` process. A completed answer then contains only the checked excerpts. The model can still select a misleading excerpt.
+
 ## What survives an interruption?
 
 - A follow-up advances the thread revision. A late worker can leave a `stale` event but cannot deliver an answer for that revision.
-- A crashed worker leaves its completed tool calls in SQLite. After the lease expires, another worker can pick up the same revision with a new token.
-- An answer has to cite text the worker actually saw in this revision. The harness reads the line again before accepting it. This catches invented quotes, though a model can still misinterpret a real one.
+- A crashed worker leaves its completed tool calls in SQLite. After the lease expires, a replacement can reuse the saved steps on that revision. A follow-up starts a fresh search.
 
 The split between routing and workers takes inspiration from [DeepSeek's public Superagent prototype](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/003-execution.md). Signal Yard implements its own scheduler and read-only tools. It runs independently of DSH.
 
@@ -61,4 +78,4 @@ python -m unittest discover -s tests
 python -m lab.render
 ```
 
-The tests use temporary files and a loopback model stub. The browser replays [recorded runs](docs/runs.js) from the same Python harness with a controlled clock. It never asks for credentials. The recovery scene drops a worker between steps. A [separate test](tests/test_store_crash.py) exits a child process mid-transaction.
+The tests use temporary files and a loopback model stub. The HTTPS check uses the `openssl` CLI to create a one-day test certificate and skips if the CLI is missing. The browser replays [recorded runs](docs/runs.js) from the same Python harness with a controlled clock. It never asks for credentials. The recovery scene drops a worker between steps. A [separate test](tests/test_store_crash.py) exits a child process mid-transaction.

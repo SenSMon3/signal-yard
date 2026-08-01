@@ -47,6 +47,10 @@ def _verify(citations: list[dict], steps: list[dict], workspace: Workspace) -> l
     # This checks provenance, not whether the prose follows from the quote.
     checked = []
     for item in citations:
+        # A dot or a lone letter can match an unrelated line. This is a cheap
+        # noise filter, not a judgement about the truth of an answer.
+        if sum(char.isalnum() for char in item["quote"]) < 2:
+            raise ToolError("Include the surrounding text. Quote at least two letters or digits.")
         if not any(
             item["path"] == path and item["line"] == number and item["quote"] in text
             for path, number, text in _observed(steps)
@@ -111,9 +115,14 @@ class Session:
             raise RuntimeError("Call prepare before commit")
         h, lease = self.harness, self.lease
         state, details = pending.state, pending.data or {}
+        text = pending.text
         if state == "done":
             try:
-                details = {"citations": _verify(details["citations"], self.steps, h.workspace)}
+                citations = _verify(details["citations"], self.steps, h.workspace)
+                details = {"citations": citations}
+                if h.quotes_only:
+                    text = "\n".join(item["quote"] for item in citations)
+                    details["mode"] = "quotes_only"
             except ToolError as exc:
                 # Discard ungrounded prose. Let the next decision seek better evidence.
                 state = "checkpoint"
@@ -124,7 +133,7 @@ class Session:
             else:
                 state = "stale"
         elif state != "stale" and not h.store.finish(
-            lease, state, pending.text, now=h.clock(), details=details
+            lease, state, text, now=h.clock(), details=details
         ):
             state = "stale"
         self._pending = None
@@ -153,6 +162,7 @@ class Harness:
         ttl: float = 60.0,
         max_steps: int = 8,
         max_attempts: int = 3,
+        quotes_only: bool = False,
     ):
         if not math.isfinite(ttl) or ttl <= 0:
             raise ValueError("ttl must be positive and finite")
@@ -166,6 +176,7 @@ class Harness:
         self.ttl = ttl
         self.max_steps = max_steps
         self.max_attempts = max_attempts
+        self.quotes_only = quotes_only
 
     def _pull(self, worker: str) -> tuple[Session | None, list[Result]]:
         lease, expired = self.store.claim_batch(

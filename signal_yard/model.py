@@ -5,7 +5,10 @@ from __future__ import annotations
 import http.client
 import ipaddress
 import json
-from contextlib import closing
+import socket
+import time
+from contextlib import closing, contextmanager, suppress
+from threading import Timer
 from urllib.parse import urlsplit
 
 from .workspace import (
@@ -39,7 +42,8 @@ Choose an action below and use the indicated args object:
 - answer: {{"text":"Answer","citations":[{{"path":"docs/guide.md","line":2,"quote":"exact text"}}]}}
   First inspect the relevant lines with search or read. Cite 1 to {MAX_CITATIONS} lines visible
   in the current observations. Copy each path and line number and a nonblank, verbatim
-  substring from that line (case-sensitive, at most {MAX_QUOTE} characters). Never invent a quote.
+  substring from that line (case-sensitive, at most {MAX_QUOTE} characters). Include at least two
+  letters or digits per quote. For single characters, copy the surrounding context. Never invent a quote.
 Limit questions and answer text to {MAX_TEXT} characters each.
 Use the steps already taken. Do not repeat identical actions."""
 
@@ -168,6 +172,38 @@ def _echoes(value: object, key: str) -> bool:
     return isinstance(value, str) and key in value
 
 
+@contextmanager
+def _response_budget(conn, seconds):
+    """Limit a connected HTTP exchange even if each separate read makes progress."""
+    if seconds is None:
+        yield
+        return
+    # Do not promise a DNS deadline. Keep the actual socket: http.client may
+    # detach it when the server sends Connection: close.
+    conn.connect()
+    sock = conn.sock
+
+    def interrupt():
+        with suppress(OSError):
+            sock.shutdown(socket.SHUT_RDWR)
+
+    deadline = time.monotonic() + seconds
+    timer = Timer(seconds, interrupt)
+    timer.daemon = True
+    timer.start()
+    try:
+        try:
+            yield
+        except (OSError, http.client.HTTPException, ValueError):
+            if time.monotonic() < deadline:
+                raise
+        if time.monotonic() >= deadline:
+            raise ModelError("Chat Completions response budget exceeded")
+    finally:
+        timer.cancel()
+        timer.join()
+
+
 class ChatPolicy:
     def __init__(
         self,
@@ -176,6 +212,7 @@ class ChatPolicy:
         *,
         api_key: str | None = None,
         timeout: float = 30,
+        response_budget: float | None = None,
     ):
         self._https, self._host, self._port, self._target = _endpoint(endpoint)
         if not _nonblank(model):
@@ -184,6 +221,11 @@ class ChatPolicy:
             raise ModelError("api_key must be printable ASCII")
         if type(timeout) not in (float, int) or not 0 < timeout <= 3600:
             raise ModelError("timeout must be positive and at most 3600 seconds")
+        if response_budget is not None and (
+            type(response_budget) not in (float, int) or not 0 < response_budget <= 3600
+        ):
+            raise ModelError("response budget must be positive and at most 3600 seconds")
+        self._response_budget = response_budget
         self._model, self._api_key, self._timeout = model, api_key, timeout
 
     def _post(self, body: bytes) -> dict:
@@ -193,7 +235,10 @@ class ChatPolicy:
         if self._api_key:
             headers["Authorization"] = "Bearer " + self._api_key
         try:
-            with closing(transport(self._host, self._port, timeout=self._timeout)) as conn:
+            with (
+                closing(transport(self._host, self._port, timeout=self._timeout)) as conn,
+                _response_budget(conn, self._response_budget),
+            ):
                 conn.request("POST", self._target, body=body, headers=headers)
                 with conn.getresponse() as response:
                     if response.status != 200:

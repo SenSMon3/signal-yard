@@ -21,9 +21,19 @@ from .store import Store
 def _worker_flags(cmd: argparse.ArgumentParser) -> None:
     cmd.add_argument("--root", required=True, help="trusted read-only text tree")
     cmd.add_argument("--api-key-env", help="optional environment variable name for this endpoint")
+    cmd.add_argument(
+        "--quotes-only",
+        action="store_true",
+        help="deliver verified quotes instead of model prose for completed answers",
+    )
     cmd.add_argument("--model", help="opt in to model calls (requires --endpoint)")
     cmd.add_argument("--endpoint", help="full HTTPS or loopback Chat Completions URL")
     cmd.add_argument("--timeout", type=float, default=25, help="model socket timeout in seconds")
+    cmd.add_argument(
+        "--response-budget",
+        type=float,
+        help="connected HTTP budget in seconds (default 75%% of TTL, up to 3600)",
+    )
     cmd.add_argument("--ttl", type=float, default=60, help="lease between renewals in seconds")
     cmd.add_argument("--steps", type=int, default=8, help="decision limit per revision")
     cmd.add_argument("--attempts", type=int, default=3, help="claim limit per revision")
@@ -100,6 +110,11 @@ def _harness(db: Store, opts: argparse.Namespace) -> Harness:
         raise ValueError("Pass both --model and --endpoint, or omit both for local lookup")
     if opts.api_key_env is not None and opts.model is None:
         raise ValueError("--api-key-env requires --model and --endpoint")
+    if opts.response_budget is not None:
+        if opts.model is None:
+            raise ValueError("--response-budget requires --model and --endpoint")
+        if opts.response_budget >= opts.ttl:
+            raise ValueError("Set --ttl higher than the response budget")
     policy = None
     if opts.model is not None:
         key = None
@@ -116,9 +131,18 @@ def _harness(db: Store, opts: argparse.Namespace) -> Harness:
             opts.model,
             api_key=key,
             timeout=opts.timeout,
+            response_budget=(
+                min(3600, 0.75 * opts.ttl) if opts.response_budget is None else opts.response_budget
+            ),
         )
     return Harness(
-        db, opts.root, policy=policy, ttl=opts.ttl, max_steps=opts.steps, max_attempts=opts.attempts
+        db,
+        opts.root,
+        policy=policy,
+        ttl=opts.ttl,
+        max_steps=opts.steps,
+        max_attempts=opts.attempts,
+        quotes_only=opts.quotes_only,
     )
 
 

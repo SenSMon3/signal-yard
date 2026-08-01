@@ -12,6 +12,16 @@
 
 ## 跑一次
 
+先试试 `python -m lab.crossing`。文件能存 30 天，分享链接只有 24 小时有效。第一轮问到一半换了问题，后两轮问题没变。
+
+```text
+follow-up  A=stale   B=done  outbox=1  Share links expire after 24 hours.
+crash      A=killed  B=done  outbox=1  Exports expire after 30 days.
+drip       A=stale   B=done  outbox=1  Exports expire after 30 days.
+```
+
+[实验脚本](lab/crossing.py)会启动子进程，通过本机 HTTP 服务按脚本返回模型响应。加上 `--json` 能看到两个候选答案、SQLite 事件和最终进入发件箱的内容。[测试](tests/test_adversarial_concurrency.py)还会在等待响应时终止子进程，或让服务端慢慢返回数据，直到租约过期。
+
 用 Python 3.11 或更新版本，在仓库根目录执行。默认只用标准库，不用配密钥。
 
 ```sh
@@ -46,6 +56,14 @@ python -m signal_yard ask --root signal_yard/fixture --model local-model --endpo
 
 服务需要认证时，先设置环境变量 `YARD_API_KEY`，再加 `--api-key-env YARD_API_KEY`。模型会收到对话和工具查到的源码片段。建议单独准备一小份去掉敏感信息的代码，把数据库放在目录外。远程服务需要 HTTPS。
 
+命令行接模型时，默认单次读写最多等 25 秒，连接建立后整次 HTTP 请求和响应最多等 45 秒。加 `--response-budget 35 --ttl 60` 可以给建连和写库多留些时间。域名解析、建连和 TLS 握手另算。
+
+## 引文对了，答案就对吗
+
+原文写 24 小时，模型可以一字不差地引用它，转头却回答 999 小时。[这个反例](tests/test_evidence.py)一直保留在测试里。只引一个字母或一个句号会被退回，核对原文也无法判断模型有没有读懂它。
+
+只想看原文，给 `ask` 或每个 `work` 进程加 `--quotes-only`。发件箱里的最终答案只保留核对过的引文。模型仍可能选错段落。
+
 ## 中途出问题会怎样
 
 - 收到追问后，讨论串的版本号加一。旧 worker 再回来，只能记下一条 `stale` 事件。
@@ -61,4 +79,4 @@ python -m unittest discover -s tests
 python -m lab.render
 ```
 
-测试使用临时目录和本机模拟模型服务。网页播放的是 Python 调度器在可控时钟下跑出的[事件记录](docs/runs.js)，浏览器里不用填密钥。恢复场景在两个步骤之间断开 worker。另有一个[进程中断测试](tests/test_store_crash.py)会在事务尚未提交时直接退出子进程。
+测试用临时目录和本机模拟服务。HTTPS 测试用 `openssl` 生成一次性证书，没装这个命令会跳过该项。网页播放的是 Python 调度器在可控时钟下跑出的[事件记录](docs/runs.js)，浏览器里不用填密钥。恢复场景在两个步骤之间断开 worker。另有一个[进程中断测试](tests/test_store_crash.py)会在事务尚未提交时直接退出子进程。
