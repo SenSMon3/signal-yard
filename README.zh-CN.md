@@ -1,26 +1,30 @@
 # Signal Yard
 
-[English](README.md) · [看回放](https://sensmon3.github.io/signal-yard/?lang=zh) · [演示合集](https://sensmon3.github.io/demos/?lang=zh)
+用 Python 写的代码问答 Agent。它从本地文件里找答案，用 SQLite 保存提问、追问和工作进度。中途可以改口，回复留在本机，不会发到 GitHub。
 
-一个用 Python 写的 Agent 调度器。几个 worker 可以同时查同一份代码，每个讨论串的消息和查找进度都存在 SQLite 里。
+[English](README.md) · [操作手册](OPERATIONS.md) · [交互回放](https://sensmon3.github.io/signal-yard/?lang=zh)
 
-比如有人问「导出的文件多久过期？」查到一半，对方补了一句「我问的是分享链接」。文件能存 30 天，链接只有 24 小时有效。要是第一条回答来得更晚，用户会收到哪条？
+## 我问的是分享链接
+
+文件保留 30 天，分享链接只管 24 小时。A 正在查文件时，用户把问题改成了链接。B 先查完，A 晚到一步。用 Python 3.11 或更新版本，在仓库根目录跑一次，只需标准库。
+
+```sh
+python -m lab.crossing follow-up
+```
+
+```text
+follow-up  A=stale   B=done  outbox=1  Share links expire after 24 hours.
+```
+
+[第 15 步](https://sensmon3.github.io/signal-yard/?lang=zh&run=redirect&step=15)里 A 的回答被标成 `stale`。两个进程都算完了，发件箱只留下 B 的一条回复。要看完整的事件和候选答案，给命令加上 `--json`。
+
+[实验脚本](lab/crossing.py)在本机用 HTTP 服务模拟模型。运行 `python -m lab.crossing` 还能看到[进程中途退出](tests/test_adversarial_concurrency.py)和回复慢到租约过期时的结果。下面的演示可以逐步回放。
 
 [![两条轨道同时运行，追问到来后，旧回答在进入收件箱前被拦下。](docs/yard.svg)](https://sensmon3.github.io/signal-yard/?lang=zh&run=redirect&step=15)
 
 [拦下迟到的回答](https://sensmon3.github.io/signal-yard/?lang=zh&run=redirect&step=15) · [中断后接着查](https://sensmon3.github.io/signal-yard/?lang=zh&run=recovery&step=10) · [等用户补充信息](https://sensmon3.github.io/signal-yard/?lang=zh&run=clarify&step=3)
 
 ## 跑一次
-
-先试试 `python -m lab.crossing`。文件能存 30 天，分享链接只有 24 小时有效。第一轮问到一半换了问题，后两轮问题没变。
-
-```text
-follow-up  A=stale   B=done  outbox=1  Share links expire after 24 hours.
-crash      A=killed  B=done  outbox=1  Exports expire after 30 days.
-drip       A=stale   B=done  outbox=1  Exports expire after 30 days.
-```
-
-[实验脚本](lab/crossing.py)会启动子进程，通过本机 HTTP 服务按脚本返回模型响应。加上 `--json` 能看到两个候选答案、SQLite 事件和最终进入发件箱的内容。[测试](tests/test_adversarial_concurrency.py)还会在等待响应时终止子进程，或让服务端慢慢返回数据，直到租约过期。
 
 用 Python 3.11 或更新版本，在仓库根目录执行。默认只用标准库，不用配密钥。
 

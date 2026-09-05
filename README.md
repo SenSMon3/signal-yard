@@ -1,20 +1,24 @@
 # Signal Yard
 
-[简体中文](README.zh-CN.md) · [Try the replay](https://sensmon3.github.io/signal-yard/) · [All demos](https://sensmon3.github.io/demos/)
+A Python agent harness for answering questions about a codebase. Workers search local files. SQLite stores progress and replies. Nothing posts to GitHub.
 
-A Python agent harness for questions about a codebase. SQLite keeps the conversation and the worker's progress together.
+[简体中文](README.zh-CN.md) · [Operator notes](OPERATIONS.md) · [Interactive replay](https://sensmon3.github.io/signal-yard/)
 
-“Wait, I meant the share link.” One worker is still looking up file retention. A second worker gets the correction. Both finish. Which reply gets through?
+## “I meant the share link.”
 
-Run `python -m lab.crossing` from the repo root with Python 3.11+. No key or install needed.
+Files last 30 days. Share links last 24 hours. Worker A is looking up files when the user corrects the question. Worker B looks up the link and finishes first. Try it from the repository root with Python 3.11+ and the standard library.
+
+```sh
+python -m lab.crossing follow-up
+```
 
 ```text
 follow-up  A=stale   B=done  outbox=1  Share links expire after 24 hours.
-crash      A=killed  B=done  outbox=1  Exports expire after 30 days.
-drip       A=stale   B=done  outbox=1  Exports expire after 30 days.
 ```
 
-The [lab](lab/crossing.py) runs a worker in a child process and talks to a scripted model over loopback HTTP. Try `python -m lab.crossing follow-up --json` to see both proposals, the SQLite events and the one reply that made it into the outbox. The [tests](tests/test_adversarial_concurrency.py) also kill the child mid-request and let the first lease expire while bytes are still arriving.
+At [event 15](https://sensmon3.github.io/signal-yard/?run=redirect&step=15), A's reply is marked `stale`. Both workers finished. Only B's reply reached the outbox. Add `--json` to see both proposals and the events in SQLite.
+
+[The lab](lab/crossing.py) uses a scripted model over loopback HTTP. Run `python -m lab.crossing` for two more cases. The [tests](tests/test_adversarial_concurrency.py) kill a worker mid-request and keep a response trickling in past the worker's lease.
 
 [![Two workers follow separate tracks. A follow-up diverts the old answer before it reaches the inbox.](docs/yard.svg)](https://sensmon3.github.io/signal-yard/?run=redirect&step=15)
 
