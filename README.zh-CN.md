@@ -84,3 +84,7 @@ python -m lab.render
 ```
 
 测试用临时目录和本机模拟服务。HTTPS 测试用 `openssl` 生成一次性证书，没装这个命令会跳过该项。网页播放的是 Python 调度器在可控时钟下跑出的[事件记录](docs/runs.js)，浏览器里不用填密钥。恢复场景在两个步骤之间断开 worker。另有一个[进程中断测试](tests/test_store_crash.py)会在事务尚未提交时直接退出子进程。
+
+## 许可
+
+原创代码采用 [PolyForm Noncommercial 1.0.0](LICENSE.md)。协议允许范围以外的商用需另行授权。适用范围和署名见 [NOTICE](NOTICE)。

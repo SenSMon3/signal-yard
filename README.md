@@ -83,3 +83,7 @@ python -m lab.render
 ```
 
 The tests use temporary files and a loopback model stub. The HTTPS check uses the `openssl` CLI to create a one-day test certificate and skips if the CLI is missing. The browser replays [recorded runs](docs/runs.js) from the same Python harness with a controlled clock. It never asks for credentials. The recovery scene drops a worker between steps. A [separate test](tests/test_store_crash.py) exits a child process mid-transaction.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md) applies to the original code. Commercial use outside its terms requires separate permission. See [NOTICE](NOTICE) for scope and attribution.
