@@ -3,10 +3,12 @@
 import json
 import math
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+_Now = float | Callable[[], float]
 
 
 class InputRejected(ValueError):
@@ -69,6 +71,11 @@ def _encode(value: object) -> str:
 
 def _decode(rows: sqlite3.Cursor) -> list[dict]:
     return [dict(row, details=json.loads(row["details"])) for row in rows]
+
+
+def _sample(now: _Now) -> float:
+    # Sample once after BEGIN IMMEDIATE. Waiting for another writer can outlast a lease.
+    return now() if callable(now) else now
 
 
 def _deadline(now: float, ttl: float) -> float:
@@ -166,7 +173,11 @@ def _deliver(
 
 
 class Store:
-    """Open a fresh connection per call. All supplied times use one clock in seconds."""
+    """Open a fresh connection per call. All supplied times use one clock in seconds.
+
+    Pass a clock callable as `now` for lease operations so lock waits count toward
+    expiry. Numeric timestamps remain fixed for deterministic replay.
+    """
 
     def __init__(self, path: str | Path) -> None:
         if str(path) in ("", ":memory:"):
@@ -256,18 +267,19 @@ class Store:
             _event(db, kind, thread, rev, token, now, actor=actor, event_id=event_id)
             return dict(thread=thread, rev=rev, state=state, duplicate=False)
 
-    def claim(self, worker: str, *, now: float, ttl: float, max_attempts: int = 3) -> Lease | None:
+    def claim(self, worker: str, *, now: _Now, ttl: float, max_attempts: int = 3) -> Lease | None:
         return self.claim_batch(worker, now=now, ttl=ttl, max_attempts=max_attempts)[0]
 
     def claim_batch(
-        self, worker: str, *, now: float, ttl: float, max_attempts: int = 3
+        self, worker: str, *, now: _Now, ttl: float, max_attempts: int = 3
     ) -> tuple[Lease | None, list[dict]]:
         """Claim one lease and report only the failures committed by this transaction."""
-        until = _deadline(now, ttl)
         if not worker.strip() or type(max_attempts) is not int or max_attempts < 1:
             raise ValueError("Worker and a positive attempt limit are required")
         failures = []
         with self._transaction(write=True) as db:
+            now = _sample(now)
+            until = _deadline(now, ttl)
             while True:
                 # Break ties by the current revision's arrival, so a reply on an
                 # old thread cannot jump ahead of another equally ready request.
@@ -322,9 +334,10 @@ class Store:
             lease = Lease(thread, rev, token, worker, until, attempt, **_history(db, thread, rev))
             return lease, failures
 
-    def renew(self, lease: Lease, *, now: float, ttl: float) -> bool:
-        until = _deadline(now, ttl)
+    def renew(self, lease: Lease, *, now: _Now, ttl: float) -> bool:
         with self._transaction(write=True) as db:
+            now = _sample(now)
+            until = _deadline(now, ttl)
             if _current(db, lease, "renew", now) is None:
                 return False
             db.execute("UPDATE threads SET ready_at=? WHERE thread=?", (until, lease.thread))
@@ -340,8 +353,9 @@ class Store:
             )
             return True
 
-    def checkpoint(self, lease: Lease, step: dict, *, now: float) -> bool:
+    def checkpoint(self, lease: Lease, step: dict, *, now: _Now) -> bool:
         with self._transaction(write=True) as db:
+            now = _sample(now)
             if _current(db, lease, "checkpoint", now) is None:
                 return False
             if not (
@@ -369,11 +383,12 @@ class Store:
             return True
 
     def finish(
-        self, lease: Lease, state: str, text: str, *, now: float, details: dict | None = None
+        self, lease: Lease, state: str, text: str, *, now: _Now, details: dict | None = None
     ) -> bool:
         if state not in ("done", "waiting", "failed"):
             raise ValueError("Invalid completion state")
         with self._transaction(write=True) as db:
+            now = _sample(now)
             row = _current(db, lease, "finish", now)
             if row is None:
                 return False

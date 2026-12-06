@@ -7,6 +7,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 from threading import Event
+from unittest.mock import patch
 
 from signal_yard.model import ModelError
 from signal_yard.router import Router
@@ -80,6 +81,60 @@ class RaceTests(unittest.TestCase):
         session.prepare()
         self.pause()
         return session.commit()
+
+    def wait_for_writer(self, store: Store, run: Callable[[], object]):
+        """Hold a second SQLite writer until the worker tries BEGIN IMMEDIATE."""
+        started = Event()
+        connect = store._connect
+
+        def trace(sql):
+            if sql == "BEGIN IMMEDIATE":
+                started.set()
+
+        def traced_connect():
+            db = connect()
+            db.set_trace_callback(trace)
+            return db
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with (
+                self.store._transaction(write=True),
+                patch.object(store, "_connect", traced_connect),
+            ):
+                pending = pool.submit(run)
+                self.assertTrue(started.wait(5), "Worker never tried to acquire the lock")
+                self.now += 5
+            return pending.result(timeout=5)
+
+    def test_claim_gets_a_full_lease_after_waiting_for_the_writer(self) -> None:
+        harness = Harness(self.store, self.root, clock=lambda: self.now, ttl=5)
+        session = self.wait_for_writer(self.store, lambda: harness.claim("runner"))
+        self.assertEqual(session.lease.until, 10)
+        self.assertIsNone(harness.claim("other"))
+
+    def test_renewal_cannot_revive_a_lease_that_expired_during_lock_wait(self) -> None:
+        old = self.claim(read())
+        self.wait_for_writer(old.harness.store, old.prepare)
+        self.assertEqual(old.commit(), "stale")
+        self.assertEqual(self.store.events()[-1]["details"]["operation"], "renew")
+
+    def test_checkpoint_expiring_during_lock_wait_is_not_replayed(self) -> None:
+        old = self.claim(read())
+        old.prepare()
+        self.assertEqual(self.wait_for_writer(old.harness.store, old.commit), "stale")
+        self.assertEqual(self.claim(read()).steps, [])
+
+    def test_answer_expiring_during_lock_wait_never_reaches_the_outbox(self) -> None:
+        old = self.claim(read(), answer("Late answer"))
+        self.assertEqual(old.step(), "checkpoint")
+        old.prepare()
+        self.assertEqual(self.wait_for_writer(old.harness.store, old.commit), "stale")
+        self.assertEqual(self.store.events()[-1]["at"], 5)
+        self.assertEqual(self.store.outbox(), [])
+        recovered = self.claim(answer("Recovered"))
+        self.assertGreater(recovered.lease.token, old.lease.token)
+        self.assertEqual(recovered.run().state, "done")
+        self.assertEqual([m["text"] for m in self.store.outbox()], ["Recovered"])
 
     def test_revised_answer_commits_while_previous_answer_is_pending(self) -> None:
         old = self.claim(read(), answer("Superseded answer"))

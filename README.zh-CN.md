@@ -72,6 +72,7 @@ python -m signal_yard ask --root signal_yard/fixture --model local-model --endpo
 
 - 收到追问后，讨论串的版本号加一。旧 worker 再回来，只能记下一条 `stale` 事件。
 - worker 中途退出，已经完成的查找会保留。租约过期后，另一个 worker 可以接着上次的进度往下查。
+- worker 拿到 SQLite 写锁后才检查租约。如果排队等锁时租约已过期，这条回复就不会发出去。
 - 回答里引用的代码要在本轮查到过。写入发件箱前还会再读一次原文件，核对行号和原文。引文对得上，模型也有可能理解错。
 
 把路由和执行分开的做法参考了 [DeepSeek 公开的 Superagent 原型](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/003-execution.md)。调度、存储和只读工具在本仓库独立实现，运行时不需要 DSH。

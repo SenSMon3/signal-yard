@@ -72,6 +72,7 @@ For literal output, add `--quotes-only` to `ask` or to every `work` process. A c
 
 - A follow-up advances the thread revision. A late worker can leave a `stale` event but cannot deliver an answer for that revision.
 - A crashed worker leaves its completed tool calls in SQLite. After the lease expires, a replacement can reuse the saved steps on that revision. A follow-up starts a fresh search.
+- The worker checks its lease after it gets the SQLite write lock. A reply that expires while waiting for that lock never reaches the outbox.
 
 The split between routing and workers takes inspiration from [DeepSeek's public Superagent prototype](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/003-execution.md). Signal Yard implements its own scheduler and read-only tools. It runs independently of DSH.
 

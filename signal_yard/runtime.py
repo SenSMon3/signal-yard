@@ -82,7 +82,7 @@ class Session:
         if self._pending is not None or self.result is not None:
             raise RuntimeError("Session is finished or already has a pending decision")
         h = self.harness
-        if not h.store.renew(self.lease, now=h.clock(), ttl=h.ttl):
+        if not h.store.renew(self.lease, now=h.clock, ttl=h.ttl):
             self._pending = _Pending("stale")
             return
         if len(self.steps) >= h.max_steps:
@@ -128,12 +128,12 @@ class Session:
                 state = "checkpoint"
                 details = {"tool": "feedback", "args": {}, "observation": {"error": str(exc)}}
         if state == "checkpoint":
-            if h.store.checkpoint(lease, details, now=h.clock()):
+            if h.store.checkpoint(lease, details, now=h.clock):
                 self.steps.append(details)
             else:
                 state = "stale"
         elif state != "stale" and not h.store.finish(
-            lease, state, text, now=h.clock(), details=details
+            lease, state, text, now=h.clock, details=details
         ):
             state = "stale"
         self._pending = None
@@ -180,7 +180,7 @@ class Harness:
 
     def _pull(self, worker: str) -> tuple[Session | None, list[Result]]:
         lease, expired = self.store.claim_batch(
-            worker, now=self.clock(), ttl=self.ttl, max_attempts=self.max_attempts
+            worker, now=self.clock, ttl=self.ttl, max_attempts=self.max_attempts
         )
         return (Session(self, lease) if lease else None), [Result(**row) for row in expired]
 
