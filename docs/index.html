@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-zh="Signal Yard · 智能体调度回放">Signal Yard · Agent replay</title>
-  <meta name="description" content="Replay two concurrent agent requests. Follow a change of plan, a worker crash or a clarification through to the local outbox.">
+  <meta name="description" content="Race a link against a file expiry, resolve competing rules and replay two concurrent agent requests through the local outbox.">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="yard.css">
+  <link rel="stylesheet" href="yard.css?v=night">
+  <link rel="stylesheet" href="deadline.css">
   <script defer src="runs.js"></script>
-  <script defer src="yard.js"></script>
+  <script defer src="deadline.js"></script>
+  <script defer src="yard.js?v=night"></script>
 </head>
 <body>
 <header>
@@ -59,6 +61,8 @@
       </div>
     </div>
     <nav>
+      <a id="night-shift" href="shift/?lang=en" data-zh="夜班调度">Night shift</a>
+      <a id="label-desk" href="dispatch/?lang=en" data-zh="退货工作台">Return desk</a>
       <a class="method-link" href="#method" data-zh="本地复现">Run locally</a>
       <a id="source" href="https://github.com/SenSMon3/signal-yard">GitHub <span aria-hidden="true">↗</span></a>
       <button id="language" type="button" lang="zh-CN">中文</button>
@@ -75,9 +79,26 @@
         </svg>
         <span data-zh="本地智能体 · 调度回放">Local agent harness</span>
       </div>
-      <h1><span data-zh="两条对话，">Two threads.</span> <em data-zh="一个收件箱。">One inbox.</em></h1>
+      <h1 id="replay-title"><span data-zh="两条对话，">Two threads.</span> <em data-zh="一个发件箱。">One outbox.</em></h1>
+      <h1 id="deadline-title" hidden><span data-zh="文件和链接，">Two deadlines.</span> <em data-zh="谁先过期？">One link.</em></h1>
     </div>
-    <p data-zh="两条请求同时处理。用户改口、执行器崩溃，或是需要追问时，哪条回复能进入发件箱？">Two requests run in parallel. When a user changes direction or a worker goes offline, which replies make it through?</p>
+    <div id="dispatch" hidden>
+      <div class="dispatch-note"><span>#42</span> <span id="dispatch-note"></span></div>
+      <button id="dispatch-action" type="button" aria-controls="replay">
+        <svg viewBox="0 0 44 28" width="42" height="28" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4" aria-hidden="true">
+          <path d="M3 21H41M12 21C25 21 21 6 34 6H41" opacity=".55"/>
+          <circle cx="12" cy="21" r="3.5" fill="currentColor" stroke="none"/>
+          <g id="lever"><path d="M12 21H31" stroke-width="3.5"/><circle cx="31" cy="21" r="5" fill="#ffcb77" stroke="#0b3d38"/></g>
+        </svg>
+        <span id="dispatch-label"></span>
+      </button>
+    </div>
+    <button id="compare-rules" aria-controls="deadline-rule" type="button" hidden>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 5h11l6 6m-6 0h6V5M3 19h11l6-6m-6 0h6v6"/>
+      </svg>
+      <span></span>
+    </button>
   </section>
 
   <noscript>Enable JavaScript to replay these events, or read the <a href="runs.js">recorded runs</a>.</noscript>
@@ -241,6 +262,7 @@
             <path d="M0 115h768" stroke="#ffbf6d" stroke-width="1.2" opacity=".6"/>
             <path d="M0 116h768v216H0Z" fill="url(#ground)"/>
             <path d="M0 116h768v216H0Z" fill="url(#gravel)"/>
+            <g id="replay-tracks">
             <g stroke-linecap="butt">
               <use href="#rails" stroke="#0c1c35" stroke-width="19"/>
               <use href="#rails" stroke="#3b526a" stroke-width="17" stroke-dasharray="4 6"/>
@@ -281,8 +303,74 @@
               <g id="train-B" transform="translate(145 286)"><use href="#train"/></g>
             </g>
             <g id="ghost" color="#ff867e" transform="translate(475 222)" opacity="0"><use href="#train"/></g>
+            <g id="cargo" font-size="25" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-weight="700">
+              <g id="file-label" visibility="hidden">
+                <rect width="205" height="39" rx="8"/>
+                <text x="102" y="28" fill="#12253f"></text>
+              </g>
+              <g id="link-label" visibility="hidden" transform="translate(306 121)">
+                <rect width="204" height="39" fill="#75f1d2" rx="8"/>
+                <text x="102" y="28" fill="#102f38"></text>
+              </g>
+            </g>
+            </g>
+            <g id="deadline-tracks" font-family="Segoe UI, system-ui, sans-serif" font-weight="650">
+              <path d="M158 176H700M158 265H700" stroke-width="16" stroke="#617897" stroke-dasharray="3 7"/>
+              <path d="M158 176H700M158 265H700" stroke-width="10" stroke="#7691ae"/>
+              <path d="M158 176H700M158 265H700" stroke-width="6" stroke="#10213c"/>
+              <path d="M158 176V290M293.5 176V290M429 176V290M564.5 176V290M700 176V290"
+                    stroke="#d2e4ff" stroke-width="1.5" opacity=".4" stroke-dasharray="3 6"/>
+              <g id="deadline-marker">
+                <path d="M0 132V291" stroke="#fffbea" stroke-width="3" stroke-dasharray="4 7"/>
+                <circle r="18" cy="135" fill="url(#light)"/>
+                <path d="M-8 125H8L0 137Z" fill="#fff6c8"/>
+              </g>
+              <g id="file-car" color="#5cebd1">
+                <path class="travelled" d="M158 176H700" stroke="currentColor" stroke-width="5"/>
+                <g class="engine"><use href="#train" transform="translate(0 171) scale(.75)"/></g>
+                <text x="22" y="161" font-size="22" fill="currentColor" data-zh="文件">File</text>
+                <text class="duration" x="22" y="188" font-size="24" fill="#f2f7ff"></text>
+              </g>
+              <g id="link-car" color="#ffb75b">
+                <path class="travelled" d="M158 265H700" stroke="currentColor" stroke-width="5"/>
+                <g class="engine"><use href="#train" transform="translate(0 260) scale(.75)"/></g>
+                <text x="22" y="250" font-size="22" fill="currentColor" data-zh="链接上限">Link cap</text>
+                <text class="duration" x="22" y="277" font-size="24" fill="#f2f7ff"></text>
+              </g>
+              <g fill="#c9d9f2" font-size="20" text-anchor="middle">
+                <text x="158" y="313" data-zh="现在">Now</text>
+                <text x="293.5" y="313">12h</text><text x="429" y="313">24h</text>
+                <text x="564.5" y="313">36h</text><text x="700" y="313">48h</text>
+              </g>
+            </g>
           </svg>
         </div>
+        <section id="deadline-console" hidden>
+          <div class="limit-editor">
+            <label for="hours" data-zh="文件剩余时间">Time left on the file</label>
+            <output id="hours-label" for="hours"></output>
+            <input id="hours" type="range" min="0" max="48" step="1" value="6">
+            <div id="presets" role="group" aria-label="Try a duration" data-zh-label="试试这几种情况">
+              <button type="button" data-hours="0" data-zh="已过期">Expired</button>
+              <button type="button" data-hours="6">6h</button>
+              <button type="button" data-hours="24">24h</button>
+              <button type="button" data-hours="36">36h</button>
+            </div>
+          </div>
+          <div id="expiry-result">
+            <button id="race-again" type="button">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true">
+                <path d="M2 7a6 6 0 1 1 1 5M2 2v5h5"/>
+              </svg>
+              <span data-zh="再跑一次">Race again</span>
+            </button>
+            <div role="status" aria-atomic="true">
+              <div id="expiry-status"></div>
+              <h2 id="expiry-answer"></h2>
+              <p id="expiry-explanation"></p>
+            </div>
+          </div>
+        </section>
         <div class="controls" role="group" aria-label="Playback" data-zh-label="回放控制">
           <button id="play" type="button">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -314,7 +402,25 @@
         </div>
       </div>
 
-      <aside class="outbox">
+      <aside id="deadline-rule" class="outbox" hidden>
+        <div class="outbox-title">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4"/>
+          </svg>
+          <h2 data-zh="核对过期规则">Check the rule</h2>
+          <span id="expiry-operation"></span>
+        </div>
+        <div id="pick-rule" hidden>
+          <p data-zh="这次按哪个文件算？">Which file applies?</p>
+          <div id="rule-options">
+            <button type="button" data-policy="exports"></button>
+            <button type="button" data-policy="legacy"></button>
+          </div>
+        </div>
+        <div id="expiry-source"></div>
+        <p id="rule-note"></p>
+      </aside>
+      <aside id="replay-outbox" class="outbox">
         <div class="outbox-title">
           <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
             <path d="M6 7H4L2 15v5h20v-5l-2-8h-2M2 15h6l1.5 2h5l1.5-2h6M12 12V2m-4 4 4-4 4 4"/>
@@ -352,6 +458,10 @@
     </div>
   </section>
 
+  <details id="deadline-audit" hidden>
+    <summary data-zh="查看工具调用记录">Inspect the tool trace</summary>
+    <ol id="deadline-events"></ol>
+  </details>
   <details id="audit">
     <summary>
       <span data-zh="查看完整事件记录">Inspect all events</span>

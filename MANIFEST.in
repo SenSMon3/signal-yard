@@ -1,0 +1,13 @@
+# Source archives can run the offline suite and open the linked guides.
+include README.zh-CN.md OPERATIONS.md CONTRIBUTING.md
+include .github/workflows/ci.yml
+include lab/*.py
+include examples/comment.json examples/follow-up.json examples/returns.md
+include examples/contenders.json examples/intent-eval.json examples/skill-eval.json
+include examples/return-window.wat
+
+# Keep recordings separate from logs, local databases and temporary runs.
+include docs/dispatch/orders.json docs/dispatch/confirmation.json
+include docs/shift/runs.json docs/shift/skills.json
+recursive-include docs *.md *.html *.js *.css *.svg *.png *.gif
+include tests/browser/package.json tests/browser/package-lock.json tests/browser/*.cjs

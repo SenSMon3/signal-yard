@@ -164,7 +164,7 @@ class WorkspaceTests(unittest.TestCase):
             (stat.S_IFDIR, stat.FILE_ATTRIBUTE_SYSTEM),
         ]:
 
-            def observed(path):
+            def observed(path, *, mode=mode, flags=flags):
                 if path == folder:
                     return SimpleNamespace(st_mode=mode, st_file_attributes=flags)
                 return lstat(path)

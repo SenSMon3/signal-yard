@@ -173,6 +173,21 @@ class LoopbackTests(unittest.TestCase):
         self.assertNotIn(KEY, str(body))
         self.assertNotIn(KEY, repr(self.policy))
 
+    def test_model_can_choose_a_check_without_supplying_its_own_limit(self):
+        from signal_yard.replay import FIXTURE
+
+        self.responses.append((200, completion({"tool": "deadline", "args": {}})))
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "model.db")
+            store.submit(
+                "one", "q", "reader", "文件还剩 2 小时，链接能用多久？", kind="open", now=1
+            )
+            Harness(store, FIXTURE, policy=self.policy).drain(1)
+            (reply,) = store.outbox()
+        self.assertEqual(reply["details"]["deadline"]["valid_seconds"], 7200)
+        self.assertIn("2 小时", reply["text"])
+        self.assertEqual(len(self.requests), 1)
+
     def test_run_harness_with_a_local_server_and_real_evidence(self):
         self.responses.extend([(200, completion(SEARCH)), (200, completion(ANSWER))])
         with tempfile.TemporaryDirectory() as temp:

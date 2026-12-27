@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Did it print? · Signal Yard</title>
+  <meta name="description" content="Check the return window, approve one label and decide what to do when the printer loses the reply. An interactive replay from six local projects.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Did the label print? · Signal Yard">
+  <meta property="og:description" content="One request, no receipt. Would you try again?">
+  <meta property="og:image" content="https://sensmon3.github.io/signal-yard/dispatch/desk.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Day 12 of a return. The printer took the job and went quiet.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://sensmon3.github.io/signal-yard/dispatch/?lang=en">
+  <link rel="alternate" hreflang="zh-CN" href="https://sensmon3.github.io/signal-yard/dispatch/?lang=zh">
+  <link rel="icon" href="../mark.svg">
+  <link rel="stylesheet" href="desk.css">
+  <script src="desk.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="home site" href="../"><img src="../mark.svg" width="34" height="34" alt="">Signal Yard</a>
+    <nav>
+      <a class="site back" href="https://sensmon3.github.io/demos/"><span aria-hidden="true">←</span> <span data-cn="演示合集">All demos</span></a>
+      <details id="projects">
+        <summary data-cn="切换项目">Switch project</summary>
+        <div id="jump">
+          <a class="site" href="../shift/" data-cn="夜班调度">Night shift</a>
+          <a class="site" href="../">Signal Yard</a>
+          <a class="site" href="https://sensmon3.github.io/triage-desk/">Triage Desk</a>
+          <a class="site" href="https://sensmon3.github.io/model-ferry/">Model Ferry</a>
+          <a class="site" href="https://sensmon3.github.io/batch-lane/">Batch Lane</a>
+          <a class="site" href="https://sensmon3.github.io/source-window/">Source Window</a>
+          <a class="site" href="https://sensmon3.github.io/redis-inference-queue/">Redis Queue</a>
+          <a class="site" href="https://sensmon3.github.io/tool-receipts/">Tool Receipts</a>
+          <a class="site" data-cn="退款实验" href="https://sensmon3.github.io/demos/refund/">Refund lab</a>
+        </div>
+      </details>
+      <a id="github" href="https://github.com/SenSMon3/signal-yard">GitHub ↗</a>
+      <button type="button" id="lang">中文</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <div class="kicker"><i></i><span data-cn="退货工作台">Return desk</span></div>
+      <h1 data-cn="刚才那张面单打出来了吗？">Did the label print?</h1>
+      <p data-cn="先查退货期限。打印机没回话，该不该重试？">Check the return window. Then decide what to do if the printer goes quiet.</p>
+    </div>
+    <div class="tools">
+      <button id="watch" class="pill" data-cn="看完整演示">Play through</button>
+      <button id="share" class="icon" aria-label="Copy link" data-title="Copy link|复制链接"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg></button>
+      <span role="status" id="copied"></span>
+    </div>
+  </div>
+  <p id="loading" data-cn="正在读取面单记录…">Loading the return desk…</p>
+  <noscript>This replay needs JavaScript. 此演示需要 JavaScript。</noscript>
+  <div id="app" hidden>
+    <div class="workbench">
+      <section class="stage" id="stage" data-phase="intake">
+        <div class="scene-frame">
+          <span class="tracking"><i></i> <span id="orderId">R-184</span></span>
+          <button class="icon" id="motion" data-title="Pause animation|暂停动画" aria-label="Pause animation">
+            <svg viewBox="0 0 24 24"><path id="motionPath" d="M8 6v12M16 6v12"/></svg>
+          </button>
+          <svg id="scene" viewBox="0 0 816 414" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke="#142f45" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a8dbdf"/><stop offset="1" stop-color="#f7edce"/></linearGradient>
+              <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#539d9d"/><stop offset="1" stop-color="#266477"/></linearGradient>
+              <pattern id="stripes" width="22" height="16" patternUnits="userSpaceOnUse" patternTransform="skewX(-32)"><rect fill="#ffbd4f" width="22" height="16" stroke="none"/><rect fill="#21394a" width="10" height="16" stroke="none"/></pattern>
+              <pattern id="bars" width="13" height="24" patternUnits="userSpaceOnUse"><path stroke-width="2" d="M2 0v24m8 0V0"/><path stroke-width="4" d="M6 0v24"/></pattern>
+              <pattern id="tiles" width="29" height="22" patternUnits="userSpaceOnUse"><path d="M0 11h17M14 22h15M14 0h15M8 11v11M22 0v11" stroke="#236578" stroke-width="2" opacity=".24"/></pattern>
+              <pattern id="sprockets" y="305" width="51" height="40" patternUnits="userSpaceOnUse"><circle cx="25" cy="20" r="13" fill="#92b9bd"/><circle cx="25" cy="20" r="4.5" fill="#38566a" stroke="none"/></pattern>
+              <path id="cloud" d="M0 37q-3-16 22-16c3-25 43-31 57-5q25-6 34 10 26-2 25 11Z"/>
+              <g id="trees"><path d="M5 0l-14 38h8l-15 27h42L11 38h8Z"/><path d="M34 21 18 69h34Z"/></g>
+              <g id="box">
+                <path d="M0 16 23 2h68L68 16Z" fill="#ffdea0"/>
+                <path d="M68 16v59H0V16Z" fill="#f7b355"/>
+                <path d="m68 75 23-14V2L68 16Z" fill="#d77b39"/>
+                <path d="M28 16 51 2h16L43 16v16l-7-4-8 4Z" fill="#fff2cc" stroke-width="2.1"/>
+                <rect x="10" y="44" rx="2" width="31" height="20" fill="#fff8df" stroke-width="2"/>
+                <path d="M15 50h15m-15 6h22m41-9V30m-5 8 5-8 5 2" stroke-width="2.2"/>
+              </g>
+              <g id="flight">
+                <path d="M-20 3-56-5l10 11-8 11 34-5" fill="#1d4858"/>
+                <path d="M-20-9Q-31-30-45-24Q-48-6-19 9Z" fill="#37627b"/>
+                <path d="M14 16 10 27h9m-18-9L-4 26h7" stroke="#b46222" stroke-width="4"/>
+                <path d="M-36 4C-4 6-13-27 15-27c28 0 30 42 1 47C-1 24-23 18-36 4" fill="#fff6d7"/>
+                <path d="M-36 4C-4 6-13-27 15-27q17 0 20 17c-17-9-19 3-26 8Q-4 13-31 8Z" fill="#204863" stroke-width="2.4"/>
+                <path d="m34-11 17 7-18 5Z" fill="#ffad37"/>
+                <circle id="eye" cx="23" cy="-7" r="3.9" fill="#162f44" stroke="none"/>
+                <ellipse cx="19" cy="2" rx="6" ry="3" fill="#ff9e65" stroke="none"/>
+                <path d="M-6-20Q3-47 26-32l6 8 11 3q-4 5-16 3L-6-13Z" fill="#f97741"/>
+                <path d="M15-35q5 2 7 10m-24 4 28-4" stroke-width="2"/>
+                <path d="M-8-5q6 16 20 24l-8 3Q-11 14-15 0Z" fill="#ef6d3e" stroke-width="2"/>
+                <g id="wing"><path d="M-7 0q-12-24-36-25-2 9 8 16l-10-3q5 12 17 14l-10-1Q-22 19-7 4Z" fill="#3f7290"/><path d="m-32-12 12 9m-8 5 8 3" stroke-width="2"/></g>
+              </g>
+              <clipPath id="stub"><path d="M612 231h118v145H612Z"/></clipPath>
+            </defs>
+
+            <g stroke="none">
+              <rect width="816" height="414" fill="url(#sky)"/>
+              <circle cx="690" cy="90" r="65" fill="#ffedb0" opacity=".45"/>
+              <circle cx="690" cy="90" r="49" fill="#ffedb0"/>
+              <g class="drift" fill="#f9f8ea" opacity=".85">
+                <use href="#cloud" x="16" y="56"/><use href="#cloud" transform="translate(417 30) scale(.59)"/>
+                <use href="#cloud" transform="translate(595 81) scale(1.24)"/>
+              </g>
+              <path d="M0 192 90 128l41 29 86-39 113 68 95-29 60 23 102-45 61 29 98-45 70 36v148H0Z" fill="#86babb" opacity=".55"/>
+              <g fill="#6aa6a5"><use href="#trees" x="131" y="185"/><use href="#trees" x="179" y="161"/><use href="#trees" x="265" y="185"/><use href="#trees" x="402" y="158"/><use href="#trees" x="472" y="182"/><use href="#trees" x="747" y="151"/><use href="#trees" x="538" y="169"/></g>
+              <path d="M0 254q193-69 292-20t200-5q159-57 324-5v125H0Z" fill="#79aba1"/>
+              <path d="M0 274h816v94H0Z" fill="#d2dcc3"/>
+              <path d="M0 282h816M2 302h233m410-20h130M490 295h142" stroke="#90aca0" stroke-width="2"/>
+            </g>
+            <g stroke="#356078" stroke-width="2.3" opacity=".8">
+              <path d="M-14 58q244 149 478 25 231 84 378-28"/><path d="M458 187V65h12v140M443 82h42M450 72v8m28-8v8"/>
+              <path d="M210 86q6-8 13 0 8-10 16-3M258 63q6-7 12-1 6-8 13-2M496 116q6-9 14-2 6-9 13-3"/>
+            </g>
+            <path d="M0 324h816v90H0Z" fill="#f5d494" stroke="none"/>
+            <path d="M0 354h816M0 394h816M182 339l-74 75m259-75-22 75m205-75 44 75m124-75 88 75" stroke="#d4ae76" stroke-width="2"/>
+            <path d="M0 366h816v18H0Z" fill="#9f8462" stroke="none" opacity=".3"/>
+            <!-- Loading bay and the far side of the conveyor. -->
+            <g>
+              <path d="M-12 150h119v169H-12Z" fill="url(#wall)"/>
+              <rect x="-15" y="161" width="113" height="147" fill="url(#tiles)" stroke="none"/>
+              <path d="M-12 150h139v17H-12Z" fill="#e67444"/>
+              <path d="M-12 150v-25H91l36 25Z" fill="#ff9d60"/>
+              <path d="M-5 319V200h75q10 0 10 10v109Z" fill="#15374c"/>
+              <path d="M-10 200h79q11 0 11 11v18h-90M0 210h78M0 219h78" fill="#9ec7c1"/>
+              <path d="M22 191v-8h45v8Z" fill="#ffde8d"/>
+              <rect x="86" y="233" width="16" height="37" rx="5" fill="#224960"/>
+              <circle cx="94" cy="244" r="4.5" stroke="none" fill="#8af0c4"/>
+              <circle cx="94" cy="258" r="4.5" stroke="none" fill="#eea88a"/>
+              <path d="M25 331v48h28v-48m393 0v48h28v-48m-234 0v48h28v-48" fill="#46637b"/>
+              <path d="M16 380h46m169 0h46m160 0h46" stroke-width="7"/>
+              <path d="M-8 305 29 283h597v42H-8Z" fill="#7c9bad"/>
+              <path d="M-6 308h598v39H-6Z" fill="#254f63"/>
+              <path d="M-8 307h578v35H-8Z" fill="url(#sprockets)" stroke="none"/>
+              <path d="M0 305h586" stroke-width="9"/>
+              <path id="rollers" d="M-38 305h635" stroke="#99c8c6" stroke-width="5" stroke-dasharray="15 9"/>
+            </g>
+            <!-- Date gate. The reading changes when the rule is replaced. -->
+            <g>
+              <path d="M354 286V156l30-12 28 7v135Z" fill="#36787a"/>
+              <path d="M310 301V150h89v151H374V204h-44v97Z" fill="#43898d"/>
+              <rect x="369" y="238" width="32" height="52" rx="3" fill="#264f64"/>
+              <circle id="lamp" cx="385" cy="252" r="7" fill="#a4eeaa"/>
+              <circle cx="385" cy="273" r="7" fill="#5f808e"/>
+              <path d="M231 151v152h37V174Z" fill="#337086"/>
+              <path d="M212 150v153h35V160Z" fill="#f5e2ad"/>
+              <path d="M211 267h37v28h-37Z" fill="url(#stripes)"/>
+              <path d="M261 110h134q13 0 13 13v62q0 12-12 12H250Z" fill="#c46c3d"/>
+              <rect x="210" y="118" width="184" height="81" rx="14" fill="#ffb644"/>
+              <path d="M228 119q1-9 21-9h133l-9 9Z" fill="#ffda88" stroke-width="2.4"/>
+              <rect x="226" y="131" width="152" height="54" rx="8" fill="#18344b"/>
+              <g stroke="none" fill="#ffedb9" font-family="Consolas, monospace" font-weight="bold">
+                <text id="reading" x="270" y="173" font-size="42" text-anchor="middle">30</text>
+                <text x="308" y="164" font-size="18" id="unit">DAYS</text>
+              </g>
+              <g id="beam"><path d="M265 200 241 284h140l-32-84Z" fill="#9fffe4" opacity=".55" stroke="none"/><path d="M254 201h108" stroke="#dcfff2" stroke-width="6"/></g>
+              <path d="M249 202h119" stroke-width="6"/>
+            </g>
+            <g id="load">
+              <ellipse cx="41" cy="74" rx="60" ry="7" fill="#15374c" stroke="none" opacity=".34"/>
+              <use href="#box"/>
+              <path d="M45 50v10m8-10v10m-11-6 3-4 3 4m2 0 3-4 3 4" stroke-width="2"/>
+            </g>
+            <g id="scanner"><path d="M245 211h129" stroke="#4accc8" stroke-width="8" opacity=".7"/><path d="M245 211h129" stroke="#e1fff7" stroke-width="4"/></g>
+            <g id="gate-arm">
+              <rect x="378" y="274" width="77" height="15" rx="6" fill="url(#stripes)"/>
+              <circle cx="385" cy="281" r="10" fill="#fd8e4a"/>
+              <circle cx="385" cy="281" r="3" fill="#fff2c2"/>
+            </g>
+            <!-- Thermal printer -->
+            <g>
+              <ellipse cx="669" cy="370" rx="136" ry="16" fill="#8c6449" stroke="none" opacity=".32"/>
+              <path d="M538 356v-96l32-27h181l24 26v95l-14 15H552Z" fill="#25536a"/>
+              <path d="M565 187q0-16 18-16h165q20 0 20 16v155H565Z" fill="#469a9b"/>
+              <path d="M565 176 588 155h163q21 0 29 28v134l-20 25-5-143-30-23Z" fill="#39808b"/>
+              <path d="M558 248h197v91h-197Z" fill="#5cb6b3"/>
+              <path d="M565 292h190v47H565Z" stroke="none" fill="#3e9699"/>
+              <path d="M751 299h-18m18 10h-18m18 10h-18" stroke-width="3"/>
+              <path d="M586 172v-45q0-13 23-13h88q17 0 17 16v44" fill="#f7efda"/>
+              <path d="M608 124v31m9 0v-31m15 0v31m6 0v-31" stroke="#b0b8ae"/>
+              <path d="M709 162q16-30-4-44h-16q16 16 4 45Z" fill="#d3cbb0"/>
+              <path d="M576 154h149q10 0 23 18l9 15H547Z" fill="#ffae53"/>
+              <rect x="537" y="177" width="221" height="84" rx="18" fill="#ffefd0"/>
+              <path d="M538 213q0-13 12-13h194q12 0 12 13v32q0 16-18 16H557q-19 0-19-16Z" fill="#ffdca0" stroke="none"/>
+              <rect x="537" y="177" width="221" height="84" rx="18"/>
+              <circle id="led" cx="562" cy="201" r="9" fill="#7dcca2"/>
+              <circle cx="588" cy="201" r="6" fill="#ef8b56"/>
+              <path d="M605 200h21m-19-6h19" stroke-width="2.6"/>
+              <path d="M693 197h39" stroke-width="7"/>
+              <rect x="557" y="223" width="180" height="18" rx="9" fill="#183348"/>
+              <g clip-path="url(#stub)">
+                <g id="receipt">
+                  <path d="M614 222h113v98l-8-4-6 5-9-5-7 5-9-5-10 5-10-5-10 5-11-5-10 5-8-5-5 5-10-4Z" fill="#fffdf0"/>
+                  <path d="M623 245h46M623 253h60" stroke-width="2.3"/>
+                  <rect x="623" y="266" width="93" height="23" stroke="none" fill="url(#bars)"/>
+                  <text id="stubId" x="624" y="307" stroke="none" font-weight="bold" font-family="monospace" font-size="15" fill="#142f45">R-184 · 01</text>
+                  <path d="m694 246 6 6 12-13" stroke-width="5.5" stroke="#078465"/>
+                </g>
+              </g>
+              <path d="M573 284v31m11-31v31" stroke-width="4" stroke="#24536a"/>
+              <path d="M538 340h220l17-15v29l-14 15H554q-16 0-16-16Z" fill="#204863"/>
+              <path d="M553 351h192" stroke="#458094"/>
+            </g>
+            <g id="wave" stroke-width="5"><path d="M747 136q15-3 23 13M745 123q27-4 38 22M742 110q39-5 54 33"/></g>
+            <g id="oops" transform="translate(711 97)">
+              <circle r="25" fill="#f87846"/>
+              <path d="M0-13v15m0 10v1" stroke="white" stroke-width="6"/>
+            </g>
+            <g id="stars" stroke="#087b6c" stroke-width="5"><path d="m500 185-15-9m28-5-10-20m29 10-1-12M772 94l11-15m-1 32 21-3"/></g>
+            <path id="air" d="M130 158Q222-29 416 91T630 150" stroke="#fffdf0" stroke-width="4" stroke-dasharray="3 13"/>
+            <g id="bird"><g id="bob"><use href="#flight"/></g></g>
+            <g id="reject">
+              <circle cx="433" cy="216" r="24" fill="#fb7653"/>
+              <path d="M423 206l20 20m0-20-20 20" stroke="#fffbe4" stroke-width="6"/>
+            </g>
+          </svg>
+        </div>
+        <div class="strip">
+          <div id="markers" role="group" aria-label="Replay · 回放"></div>
+          <button id="restart" class="icon" aria-label="Restart" data-title="Restart|重播"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
+        </div>
+        <div class="caption">
+          <div aria-live="polite" aria-atomic="true" class="story">
+            <h2 id="title"></h2>
+            <p id="line"></p>
+          </div>
+          <div id="actions"></div>
+        </div>
+      </section>
+      <aside>
+        <div class="ticket-top"><h2 data-cn="退货申请">Return request</h2><span class="stamp" id="stamp"></span></div>
+        <div class="ticket-body">
+          <div class="field" role="group" aria-labelledby="age-label">
+            <div id="age-label" data-cn="签收至今">Time since delivery</div>
+            <div class="toggle">
+              <button data-age="12" data-cn="12 天">12 days</button>
+              <button data-age="21" data-cn="21 天">21 days</button>
+            </div>
+          </div>
+          <label class="field"><span data-cn="退货期限 · 30 → 14 天">Return window · 30 to 14 days</span>
+            <span class="pick"><select id="policy">
+              <option value="before" data-cn="申请前已改">Before the request</option>
+              <option value="during" data-cn="查完才改">During the check</option>
+              <option value="never" data-cn="不改，仍是 30 天">Keep the 30-day rule</option>
+            </select></span>
+          </label>
+          <label class="field"><span data-cn="打印机遇到的情况">Printer behavior</span>
+            <span class="pick"><select id="printer">
+              <option value="retry" data-cn="丢失回执 · 支持去重">Lost reply · Deduplication on</option>
+              <option value="manual" data-cn="丢失回执 · 不支持去重">Lost reply · No deduplication</option>
+              <option value="clean" data-cn="正常返回回执">Reply received</option>
+            </select></span>
+          </label>
+        </div>
+        <div class="counts">
+          <div><span id="reqCount" data-cn="打印请求">Print requests</span><output id="requests" aria-labelledby="reqCount">0</output></div>
+          <div><span id="printCount" data-cn="已出面单">Labels printed</span><output id="labels" aria-labelledby="printCount">0</output></div>
+          <span class="barcode" aria-hidden="true"></span>
+        </div>
+      </aside>
+    </div>
+    <details class="log" id="log">
+      <summary>
+        <span><b data-cn="六个项目如何配合">Inside the six projects</b> <small id="badge"></small></span>
+        <span class="expander" aria-hidden="true">+</span>
+      </summary>
+      <div class="inspector">
+        <div class="network">
+          <section>
+            <h3 data-cn="两笔订单，四次提交">Two orders, four submissions</h3>
+            <div class="nodes" id="route"></div>
+          </section>
+          <section>
+            <h3 data-cn="选中的订单 · 完整分支">Selected order · Full branch</h3>
+            <div class="nodes" id="reviewRoute"></div>
+          </section>
+        </div>
+        <div class="quote">
+          <span data-cn="依据" class="quote-title">Source</span>
+          <q id="policyText"></q><code id="reference"></code>
+        </div>
+        <div class="audit">
+          <h3 data-cn="这条分支的完整记录">Full trace for this branch</h3>
+          <p class="note" data-cn="下方是这次实测的耗时，包含脚本代为确认的步骤。动画放慢了节奏，方便逐步查看。">These are measured times, including the scripted decision. The animation runs more slowly.</p>
+          <div id="spans"></div>
+          <div id="events"></div>
+          <div class="links">
+            <a id="guide" href="https://github.com/SenSMon3/signal-yard/blob/main/docs/dispatch.md" data-cn="在本地复现 ↗">Reproduce locally ↗</a>
+            <a href="orders.json" id="json" download="orders.json" data-cn="下载 18 条记录 ↓">Save all 18 runs ↓</a>
+            <a class="site" href="../?run=recovery" data-cn="看进程接管 ↗">Watch a worker handoff ↗</a>
+          </div>
+        </div>
+      </div>
+    </details>
+    <details class="log" id="trial">
+      <summary>
+        <span><b data-cn="买家改口了，模型没听出来">The buyer changed their mind. The model missed it.</b> <small>Qwen2.5 0.5B</small></span>
+        <span class="expander" aria-hidden="true">+</span>
+      </summary>
+      <div class="inspector">
+        <p id="trialError" role="status" hidden></p>
+        <div id="trialView" hidden>
+          <div class="dialogue">
+            <section>
+              <h3 data-cn="另一笔订单 · 签收第 9 天">Another order · Day 9</h3>
+              <blockquote><span id="words"></span> <strong id="lastWords"></strong></blockquote>
+              <p data-cn="模型建议查退货资格，填了 9 天。天数和订单对得上，可买家已经不想退了。">The model suggested an eligibility check. It got the nine days right and missed the last sentence.</p>
+            </section>
+            <section>
+              <h3 data-cn="这笔退货还要查吗？">Still want to check this return?</h3>
+              <div class="trialChoices">
+                <button type="button" data-trial="keep" data-cn="不查了">Keep it</button>
+                <button type="button" data-trial="check" data-cn="连点两次确认">Confirm twice</button>
+                <button type="button" data-trial="late" data-cn="改口后点旧按钮">Use an old button</button>
+              </div>
+              <div id="outcome" aria-live="polite" aria-atomic="true">
+                <div class="progress" id="progress" aria-hidden="true"></div>
+                <p id="trialReply"></p>
+                <span id="trialCount"></span>
+              </div>
+            </section>
+          </div>
+          <div class="links">
+            <a id="report" href="https://github.com/SenSMon3/signal-yard/blob/main/docs/intent-eval.md" data-cn="看 16 条模型实测 ↗">All 16 model responses ↗</a>
+            <a href="https://github.com/SenSMon3/signal-yard/blob/main/lab/confirmation.py" data-cn="确认流程源码 ↗">Confirmation code ↗</a>
+            <span data-cn="原话来自测试样本。回复由本机模型生成。三种选择都是回放。">Test message, local model output and three recorded choices.</span>
+          </div>
+        </div>
+      </div>
+    </details>
+  </div>
+  <footer>
+    <span data-cn="面单实验用六个本机项目跑通。模型按脚本回复，打印机用 SQLite 模拟。">The label replay uses six local projects, scripted model replies and a SQLite printer.</span>
+    <a class="site" href="https://sensmon3.github.io/demos/refund/" data-cn="下一站 · 退款实验 →">Next · Refund lab →</a>
+  </footer>
+</main>
+</body>
+</html>

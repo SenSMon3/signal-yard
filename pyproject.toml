@@ -4,23 +4,32 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "signal-yard"
-version = "0.1.0"
-description = "A thread-aware agent harness for questions about code"
+version = "0.2.0"
+description = "A Python agent harness with resumable tools, per-turn confirmation and evidence checks"
 readme = "README.md"
 license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE.md", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+mcp = ["mcp>=1.26,<2"]
+wasm = ["wasmtime>=51,<52"]
+trace = ["opentelemetry-proto>=1.31,<2"]
+
 [project.scripts]
 signal-yard = "signal_yard.cli:main"
 
 [project.urls]
 Repository = "https://github.com/SenSMon3/signal-yard"
-Demo = "https://sensmon3.github.io/signal-yard/"
+Demo = "https://sensmon3.github.io/signal-yard/shift/"
 
 [tool.setuptools]
+include-package-data = false
 packages = ["signal_yard", "signal_yard.fixture"]
+
+[tool.setuptools.package-data]
+signal_yard = ["skillpacks/*/SKILL.md"]
 
 [tool.ruff]
 target-version = "py311"

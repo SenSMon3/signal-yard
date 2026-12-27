@@ -1,12 +1,58 @@
-"""A small extractive policy for offline runs. No network calls or model weights."""
+"""Choose a structured expiry check or a literal lookup without calling a model."""
 
 import re
 
-_STOP = set(
-    "a an about all am and are at be can do does for get how i in is it many me my of "
-    "on or please tell that the this to what when where which why will with would you "
-    "long last keep kept much there any".split()
-)
+from . import deadline
+
+_STOP = {
+    "a",
+    "an",
+    "about",
+    "all",
+    "am",
+    "and",
+    "are",
+    "at",
+    "be",
+    "can",
+    "do",
+    "does",
+    "for",
+    "get",
+    "how",
+    "i",
+    "in",
+    "is",
+    "it",
+    "many",
+    "me",
+    "my",
+    "of",
+    "on",
+    "or",
+    "please",
+    "tell",
+    "that",
+    "the",
+    "this",
+    "to",
+    "what",
+    "when",
+    "where",
+    "which",
+    "why",
+    "will",
+    "with",
+    "would",
+    "you",
+    "long",
+    "last",
+    "keep",
+    "kept",
+    "much",
+    "there",
+    "any",
+}
 
 
 def phrases(text: str) -> list[str]:
@@ -19,7 +65,7 @@ def phrases(text: str) -> list[str]:
 
 
 class LocalPolicy:
-    """Find a literal, read the surrounding lines and quote one match.
+    """Check conditional deadlines. For ordinary searches, quote a literal match.
 
     This is an executable baseline for the same loop used by ChatPolicy. It
     asks for a narrower phrase when the search turns up nothing.
@@ -27,6 +73,8 @@ class LocalPolicy:
 
     def decide(self, messages: list[dict], steps: list[dict]) -> dict:
         question = next(m["text"] for m in reversed(messages) if m["role"] == "user")
+        if deadline.request(messages) is not None:
+            return {"tool": "deadline", "args": {}}
         terms = phrases(question)
         searched = {s["args"]["query"] for s in steps if s["tool"] == "search"}
         if steps and steps[-1]["tool"] == "read":

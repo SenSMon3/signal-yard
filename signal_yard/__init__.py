@@ -1,1 +1,1 @@
-"""A thread-aware agent harness for questions about code."""
+"""An agent harness with resumable tools and revision-checked replies."""

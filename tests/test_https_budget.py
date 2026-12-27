@@ -93,6 +93,7 @@ class LocalTLSTests(unittest.TestCase):
                     env=env,
                     text=True,
                     capture_output=True,
+                    check=False,
                     timeout=12,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )

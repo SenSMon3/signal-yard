@@ -148,7 +148,7 @@ class RuntimeTests(unittest.TestCase):
         def background():
             try:
                 h.watch(stop, jobs=2, poll=0.02, report=report)
-            except BaseException as exc:
+            except BaseException as exc:  # noqa: BLE001 - propagate worker failures to the test thread
                 failures.append(exc)
 
         worker = threading.Thread(target=background)

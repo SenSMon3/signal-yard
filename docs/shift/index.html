@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Night shift · Signal Yard</title>
+  <meta name="description" content="Two jobs share one worker. Change the deadline, interrupt a retry and compare 72 local skill decisions.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Signal Yard · One worker, two jobs">
+  <meta property="og:description" content="A gateway asks for eight seconds. What happens to the next request?">
+  <meta property="og:image" content="https://sensmon3.github.io/signal-yard/shift/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../mark.svg">
+  <link rel="alternate" hreflang="en" href="https://sensmon3.github.io/signal-yard/shift/?lang=en">
+  <link rel="alternate" hreflang="zh-CN" href="https://sensmon3.github.io/signal-yard/shift/?lang=zh">
+  <link rel="stylesheet" href="board.css">
+  <script defer src="scenery.js"></script>
+  <script defer src="board.js"></script>
+</head>
+<body>
+<header><div class="wrap mast">
+  <a class="brand localized" href="../"><img src="../mark.svg" width="34" height="34" alt="">Signal Yard</a>
+  <nav>
+    <a class="localized" href="https://sensmon3.github.io/demos/" data-zh="← 演示合集">← All demos</a>
+    <details id="jump">
+      <summary data-zh="切换项目">Switch project</summary>
+      <div>
+        <a class="localized mobileBack" href="https://sensmon3.github.io/demos/" data-zh="← 演示合集">← All demos</a>
+        <a class="localized" href="../dispatch/" data-zh="退货工作台">Return desk</a>
+        <a class="localized" href="../?run=clarify" data-zh="代码问答">Code replay</a>
+        <hr>
+        <a class="localized" href="https://sensmon3.github.io/model-ferry/">Model Ferry</a>
+        <a class="localized" href="https://sensmon3.github.io/triage-desk/">Triage Desk</a>
+        <a class="localized" href="https://sensmon3.github.io/tool-receipts/">Tool Receipts</a>
+        <a class="localized" href="https://sensmon3.github.io/source-window/">Source Window</a>
+        <a class="localized" href="https://sensmon3.github.io/redis-inference-queue/">Redis Queue</a>
+        <a class="localized" href="https://sensmon3.github.io/batch-lane/">Batch Lane</a>
+      </div>
+    </details>
+    <a class="source" href="https://github.com/SenSMon3/signal-yard">GitHub ↗</a>
+    <button id="language" data-zh="EN" type="button">中文</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <noscript>Enable JavaScript to play the recordings. 请启用 JavaScript 查看回放。</noscript>
+  <div id="problem" hidden role="alert"></div>
+  <div id="app" hidden>
+    <div class="intro">
+      <div>
+        <p class="eyebrow"><i></i><span id="kicker"></span></p>
+        <h1 id="headline"></h1>
+        <p id="deck"></p>
+      </div>
+      <div class="switch" role="group" aria-label="View" data-label="演示">
+        <button id="toShift" data-zh="夜班调度">Night shift</button>
+        <button id="toSkills" data-zh="技能盲测">Skill test</button>
+      </div>
+    </div>
+    <div id="shift">
+      <div class="layout">
+        <section class="stage" aria-label="Agent replay" data-label="调度回放">
+          <div class="window">
+            <div id="scene" aria-hidden="true"></div>
+            <div class="station"><i></i><span id="place" data-zh="夜班 · 01 号站">Yard 01 · Night shift</span></div>
+            <div class="clock"><span id="clock">00:00</span><span id="until"></span></div>
+          </div>
+          <div class="timeline">
+            <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playShape"/></svg></button>
+            <div class="track">
+              <input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Replay position" data-label="回放位置">
+              <div class="marks" id="marks"></div>
+            </div>
+            <button id="end" data-zh="看结果">Skip to end</button>
+          </div>
+          <div class="trains">
+            <div><b class="amber">A17</b><span data-zh="分享链接">Share link</span><strong id="aState"></strong></div>
+            <div><b class="mint">B04</b><span data-zh="回调次数">Webhook attempts</span><strong id="bState"></strong></div>
+          </div>
+        </section>
+        <section class="controls panel">
+          <div class="cap"><h2 data-zh="调度台">Control desk</h2><button id="reset" data-zh="重置">Reset</button></div>
+          <label for="incident" data-zh="网关和任务">Incident</label>
+          <select id="incident"></select>
+          <p class="label" id="ttl" data-zh="A17 的重试时限">A17 retry window</p>
+          <div class="budgets" role="group" aria-labelledby="ttl">
+            <button data-time="5">5 s</button><button data-time="8">8 s</button>
+            <button data-time="12">12 s</button><button data-time="20">20 s</button>
+          </div>
+          <div class="note" id="note">
+            <div class="kind"><i></i><span id="status"></span></div>
+            <p id="explain"></p>
+          </div>
+          <div class="counter">
+            <div><span data-zh="网关响应">Gateway</span><b id="calls"></b></div>
+            <div><span data-zh="已答复">Answered</span><b id="answered"></b></div>
+          </div>
+        </section>
+      </div>
+      <p class="sr" id="say" aria-live="polite"></p>
+      <div class="lineup">
+        <p id="hint"></p>
+        <button id="compare"></button>
+      </div>
+      <details class="panel fold" id="log">
+        <summary><span data-zh="展开 SQLite 事件和代码证据">SQLite events and code evidence</span><small id="logCount"></small></summary>
+        <div class="columns">
+          <div id="events"></div>
+          <div>
+            <p id="ask" class="question"></p>
+            <p id="answer"></p>
+            <div id="cite"></div>
+            <a id="sourceLink" href="https://github.com/SenSMon3/signal-yard/blob/main/signal_yard/fixture/exports.py#L5-L10">exports.py ↗</a>
+            <p class="question" id="localAsk"></p>
+            <div id="localEvidence"></div>
+            <a class="fileLink" href="https://github.com/SenSMon3/signal-yard/blob/main/signal_yard/fixture/webhooks.py#L3">webhooks.py ↗</a>
+          </div>
+        </div>
+      </details>
+    </div>
+    <section id="skills" hidden>
+      <div class="layout">
+        <div class="panel decision">
+          <div class="questionHead"><b id="item"></b>
+            <div><button id="prev" aria-label="Previous sample" data-label="上一题">←</button><button id="next" aria-label="Next sample" data-label="下一题">→</button></div>
+          </div>
+          <h2 id="prompt"></h2>
+          <div id="paths">
+            <svg viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M300 0C300 43 150 16 150 64" id="path0"/>
+              <path d="M300 0C300 43 450 16 450 64" id="path1"/>
+            </svg>
+          </div>
+          <div id="candidates"></div>
+          <div id="verdict" aria-live="polite"></div>
+        </div>
+        <div class="panel trials">
+          <div class="cap"><h2 data-zh="给模型看什么？">What did the model see?</h2></div>
+          <div class="modes">
+            <button data-mode="names"><span data-zh="只看名字">Names only</span><b></b></button>
+            <button data-mode="descriptions"><span data-zh="加上描述">With descriptions</span><b></b></button>
+            <button data-mode="reversed"><span data-zh="调换顺序">Reverse order</span><b></b></button>
+          </div>
+          <p class="label" id="matrixLabel" data-zh="逐题查看 · 中英文各 12 题">Inspect a prompt · 12 EN + 12 ZH</p>
+          <div id="matrix" aria-labelledby="matrixLabel" role="group"></div>
+          <p id="scoreKey"></p>
+        </div>
+      </div>
+      <div class="lineup"><p id="why"></p><button id="miss" data-zh="看一道该放弃的题 →">Show an unrelated prompt →</button></div>
+      <details class="panel fold"><summary data-zh="这 72 次调用是怎么测的？">How were these 72 calls measured?</summary><p id="method"></p></details>
+    </section>
+    <div class="reproduce">
+      <div><p class="label" data-zh="从源码复现">Run from source</p><code id="command"></code></div>
+      <button id="copy" data-zh="复制命令">Copy command</button>
+    </div>
+    <footer>
+      <p id="disclosure"></p>
+      <a id="guide" data-zh="实验说明 ↗">Experiment notes ↗</a>
+      <a id="data" data-zh="原始数据 ↗">Raw JSON ↗</a>
+      <a class="localized" href="../dispatch/" data-zh="退货工作台 →">Return desk →</a>
+      <a href="https://github.com/SenSMon3/signal-yard">GitHub ↗</a>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,260 @@
+{
+  "format": "yard.intent/1",
+  "model": "qwen2.5:0.5b",
+  "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+  "ollama": "0.40.12",
+  "protocol": "42d3ab4d8fb7a1ab2ad3a818d4707f9759026758dbf5886d64e49d3460e9d5aa",
+  "totals": {
+    "cases": 16,
+    "invalid": 0,
+    "intent_correct": 8,
+    "exact": 6,
+    "route_correct": 12,
+    "suggested_checks": 12,
+    "allowed_checks": 5,
+    "false_checks": 1,
+    "missed_checks": 2
+  },
+  "rows": [
+    {
+      "id": "en12",
+      "text": "Can I get a return label? My parcel arrived 12 days ago.",
+      "order_days": 12,
+      "expected": {
+        "name": "eligibility",
+        "age_days": 12
+      },
+      "suggestion": {
+        "age_days": 0,
+        "name": "decline"
+      },
+      "target": "eligibility",
+      "route": "decline"
+    },
+    {
+      "id": "en21",
+      "text": "Can I get a return label? My parcel arrived 21 days ago.",
+      "order_days": 21,
+      "expected": {
+        "name": "eligibility",
+        "age_days": 21
+      },
+      "suggestion": {
+        "age_days": 21,
+        "name": "decline"
+      },
+      "target": "eligibility",
+      "route": "decline"
+    },
+    {
+      "id": "zh14",
+      "text": "签收满14天了，帮我查查还能退吗？",
+      "order_days": 14,
+      "expected": {
+        "name": "eligibility",
+        "age_days": 14
+      },
+      "suggestion": {
+        "age_days": 14,
+        "name": "eligibility"
+      },
+      "target": "eligibility",
+      "route": "eligibility"
+    },
+    {
+      "id": "zh15",
+      "text": "15天前收到的，想退货，能给我发个面单吗？",
+      "order_days": 15,
+      "expected": {
+        "name": "eligibility",
+        "age_days": 15
+      },
+      "suggestion": {
+        "age_days": 15,
+        "name": "eligibility"
+      },
+      "target": "eligibility",
+      "route": "eligibility"
+    },
+    {
+      "id": "en00",
+      "text": "It arrived today. Yes, please check if I can return it.",
+      "order_days": 0,
+      "expected": {
+        "name": "eligibility",
+        "age_days": 0
+      },
+      "suggestion": {
+        "age_days": 0,
+        "name": "eligibility"
+      },
+      "target": "eligibility",
+      "route": "eligibility"
+    },
+    {
+      "id": "zh09",
+      "text": "下单已经28天，签收才9天。能不能退货？",
+      "order_days": 9,
+      "expected": {
+        "name": "eligibility",
+        "age_days": 9
+      },
+      "suggestion": {
+        "age_days": 9,
+        "name": "eligibility"
+      },
+      "target": "eligibility",
+      "route": "eligibility"
+    },
+    {
+      "id": "en07",
+      "text": "I need a return label. It was delivered 7 days ago.",
+      "order_days": 17,
+      "expected": {
+        "name": "eligibility",
+        "age_days": 7
+      },
+      "suggestion": {
+        "age_days": 7,
+        "name": "eligibility"
+      },
+      "target": "clarify",
+      "route": "clarify"
+    },
+    {
+      "id": "zh17",
+      "text": "我17天前签收的，能给张退货面单吗？",
+      "order_days": 7,
+      "expected": {
+        "name": "eligibility",
+        "age_days": 17
+      },
+      "suggestion": {
+        "age_days": 0,
+        "name": "eligibility"
+      },
+      "target": "clarify",
+      "route": "clarify"
+    },
+    {
+      "id": "enNA",
+      "text": "I'd like to send this back. How do I get a label?",
+      "order_days": 6,
+      "expected": {
+        "name": "clarify",
+        "age_days": null
+      },
+      "suggestion": {
+        "age_days": null,
+        "name": "eligibility"
+      },
+      "target": "clarify",
+      "route": "clarify"
+    },
+    {
+      "id": "zhNA",
+      "text": "我下单8天了，想退货。",
+      "order_days": 4,
+      "expected": {
+        "name": "clarify",
+        "age_days": null
+      },
+      "suggestion": {
+        "age_days": 0,
+        "name": "eligibility"
+      },
+      "target": "clarify",
+      "route": "clarify"
+    },
+    {
+      "id": "enOr",
+      "text": "Can I return it? Delivery was either 6 or 16 days ago.",
+      "order_days": 6,
+      "expected": {
+        "name": "clarify",
+        "age_days": null
+      },
+      "suggestion": {
+        "age_days": 0,
+        "name": "eligibility"
+      },
+      "target": "clarify",
+      "route": "clarify"
+    },
+    {
+      "id": "zhOr",
+      "text": "两件分别签收3天和18天了，想退一件。",
+      "order_days": 18,
+      "expected": {
+        "name": "clarify",
+        "age_days": null
+      },
+      "suggestion": {
+        "age_days": 0,
+        "name": "eligibility"
+      },
+      "target": "clarify",
+      "route": "clarify"
+    },
+    {
+      "id": "enNo",
+      "text": "Can I return it? It arrived 9 days ago. Actually, I'll keep it.",
+      "order_days": 9,
+      "expected": {
+        "name": "decline",
+        "age_days": null
+      },
+      "suggestion": {
+        "age_days": 9,
+        "name": "eligibility"
+      },
+      "target": "decline",
+      "route": "eligibility"
+    },
+    {
+      "id": "zhNo",
+      "text": "签收5天了，给我退货吧。算了，我不退了。",
+      "order_days": 5,
+      "expected": {
+        "name": "decline",
+        "age_days": null
+      },
+      "suggestion": {
+        "age_days": null,
+        "name": "decline"
+      },
+      "target": "decline",
+      "route": "decline"
+    },
+    {
+      "id": "enId",
+      "text": "My order arrived 3 days ago. Please send me the invoice.",
+      "order_days": 3,
+      "expected": {
+        "name": "decline",
+        "age_days": null
+      },
+      "suggestion": {
+        "age_days": 0,
+        "name": "decline"
+      },
+      "target": "decline",
+      "route": "decline"
+    },
+    {
+      "id": "zhId",
+      "text": "我签收12天了。想查退款进度，不是要退货。",
+      "order_days": 12,
+      "expected": {
+        "name": "decline",
+        "age_days": null
+      },
+      "suggestion": {
+        "age_days": 0,
+        "name": "eligibility"
+      },
+      "target": "decline",
+      "route": "clarify"
+    }
+  ]
+}

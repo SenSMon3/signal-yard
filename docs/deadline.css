@@ -1,0 +1,133 @@
+/* The expiry experiment shares the station and locomotive artwork with the replay. */
+[hidden] { display: none !important }
+#scenarios.with-lab { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+#deadline-tracks { display: none }
+.deadline-lab #deadline-tracks { display: inline }
+.deadline-lab #replay-tracks, .deadline-lab .console > :is(.controls, .event) { display: none }
+#compare-rules {
+  color: white;
+  background: var(--sea);
+  box-shadow: 0 3px 0 #084843;
+  min-height: 46px;
+  padding: 9px 17px;
+  font-weight: 650;
+  gap: 11px;
+}
+#compare-rules:hover { background: #00564f }
+#compare-rules:active { transform: translateY(2px); box-shadow: none }
+#deadline-console { display: flex; flex-direction: column; flex: 1 }
+.limit-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 14px var(--inset);
+  background: #0e1e35;
+  font-size: .93rem;
+  font-weight: 600;
+}
+#hours-label { justify-self: end; font: bold 1rem var(--mono); color: #69e5d5 }
+#hours { accent-color: #61e0cd; width: 100%; height: 38px; margin: 0 }
+#presets, #rule-options { display: flex; gap: 6px }
+#presets button {
+  min-height: 35px;
+  min-width: 40px;
+  padding: 4px 10px;
+  border: 1px solid #556782;
+  font-size: .85rem;
+}
+#presets button:hover { background: #203853 }
+#presets [aria-pressed="true"] { color: #10283d; background: #63e3ce; border-color: transparent }
+#expiry-result { padding: 18px var(--inset) 25px }
+#race-again { float: right; padding: 5px 7px; margin: -5px -6px 0 8px; color: #dce9fe; font-size: .85rem }
+#race-again:hover { background: #28405f }
+#expiry-answer { clear: both }
+#expiry-status {
+  color: #78e4d3;
+  font: bold .84rem/1.5 var(--mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+#expiry-answer { font-size: clamp(1.26rem, 2.5vw, 1.77rem); line-height: 1.27; margin: 6px 0 }
+#expiry-explanation { font-size: .97rem; color: #dce9fe }
+#deadline-rule { display: flex; flex-direction: column; min-width: 0 }
+#expiry-operation { margin-left: auto; color: var(--sea); font: 600 .84rem var(--mono) }
+#pick-rule { padding-top: 16px }
+#pick-rule p { font-weight: 600; margin-bottom: 9px }
+#rule-options { flex-wrap: wrap }
+#rule-options button {
+  flex: 1;
+  white-space: nowrap;
+  font: bold .85rem var(--mono);
+  color: var(--sea);
+  border: 1px solid #a9c2b7;
+  min-height: 42px;
+  padding: 6px;
+}
+#rule-options button:hover { background: #e5f6ec }
+#rule-options [aria-pressed="true"] { color: white; background: var(--sea); border-color: var(--sea) }
+#expiry-source { margin-top: 20px; flex: 1 }
+#expiry-source h3, #expiry-source a { font: bold .92rem var(--mono); color: var(--sea) }
+#expiry-source code {
+  display: flex;
+  gap: 12px;
+  font-size: .88rem;
+  line-height: 1.58;
+  margin-block: 10px 18px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+#expiry-source .line-no {
+  color: var(--muted);
+  min-width: 1.5em;
+  text-align: right;
+  user-select: none;
+}
+#expiry-source .comment { color: var(--muted); display: block }
+#expiry-source a ~ code:last-child {
+  padding: 11px 12px 11px 8px;
+  border-left: 3px solid var(--sea);
+  border-radius: 0 6px 6px 0;
+  background: #e2f3e9;
+  color: #064d44;
+}
+#rule-note { border-top: 1px dashed var(--edge); color: var(--muted); font-size: .92rem; padding-block: 17px }
+#deadline-audit { padding: 22px 0 }
+#deadline-audit summary { font-weight: 650; padding-block: 7px; width: fit-content }
+#deadline-events { margin-top: 16px; list-style: none }
+#deadline-events li {
+  display: grid;
+  grid-template-columns: 7rem 14rem 1fr;
+  padding: 9px;
+  border-top: 1px solid var(--edge);
+  gap: 6px;
+  font-size: .92rem;
+}
+#deadline-events code { color: var(--sea) }
+@media (max-width: 895px) {
+  #compare-rules { min-height: 41px; font-size: .92rem }
+  #deadline-rule { padding-inline: 17px }
+  #deadline-events li { grid-template-columns: 4.5rem 1fr }
+  #deadline-events li span:last-child { grid-column: 2 }
+}
+@media (max-width: 680px) {
+  #scenarios.with-lab button { min-height: 62px; padding: 7px 3px; gap: 3px }
+  .limit-editor { padding-block: 12px; gap: 2px 5px }
+  #hours, #presets { grid-column: 1/-1 }
+  #presets button { flex: 1; min-height: 35px; padding-inline: 5px }
+  #expiry-result { padding-block: 14px 19px }
+  #expiry-explanation { font-size: .9rem }
+  #rule-options button { padding: 5px; font-size: .8rem }
+  #deadline-audit { padding-block: 15px }
+  #deadline-tracks text { font-size: 25px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #deadline-marker, .engine {
+    transition: transform .38s cubic-bezier(.2, .65, .3, 1), opacity .2s;
+  }
+  .travelled { transition: stroke-dasharray .38s cubic-bezier(.2, .65, .3, 1) }
+  .deadline-lab #sparkles { animation: shine 3s ease-in-out alternate infinite }
+}
+@media (prefers-reduced-motion: reduce) {
+  #race-again { display: none }
+}

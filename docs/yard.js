@@ -22,6 +22,8 @@
   function translate() {
     document.documentElement.lang = t("en", "zh-CN");
     for (const update of pairs) update();
+    $("night-shift").href = "shift/?lang=" + t("en","zh");
+    $("label-desk").href = "dispatch/?lang=" + t("en","zh");
     $("source").href = "https://github.com/SenSMon3/signal-yard" + t("", "/blob/main/README.zh-CN.md");
     $("language").textContent = t("中文", "EN");
     $("language").lang = t("zh-CN", "en");
@@ -49,12 +51,28 @@
   const first = Number(query.get("step"));
   const shared = Number.isSafeInteger(first) && first >= 1 && first <= last() + 1;
 
+  // Start the short run at the last frame before the switch. The event list,
+  // outbox and train positions all use the same recorded frames as a full run.
+  function switchPoint() {
+    return current.frames.findIndex(f => f.kind === "reply" || f.kind === "expired");
+  }
+  const preview = query.get("play") === "1" && !shared && !motion.matches;
+  let quick = preview;
+  const lab = window.YARD_DEADLINE && window.createDeadlineLab?.({$, t, query, element, syncUrl});
+  let deadline = Boolean(lab && query.get("run") === "deadline");
+
   function syncUrl() {
     const url = new URL(location.href);
     url.searchParams.set("lang", lang);
     url.searchParams.set("run", current.id);
+    if (!timer || !quick) url.searchParams.delete("play");
     if (timer) url.searchParams.delete("step");
     else url.searchParams.set("step", index + 1);
+    if (deadline) lab.writeUrl(url);
+    else {
+      url.searchParams.delete("hours");
+      url.searchParams.delete("policy");
+    }
     try { history.replaceState(history.state, "", url); } catch { /* file: URLs may be read-only */ }
   }
 
@@ -92,14 +110,55 @@
     return 260 + 104 * item.steps;
   }
 
+  // The file answer is a candidate on the siding. Only the recorded deliveries
+  // may populate the outbox. A stale event happens after the new answer arrives.
+  function displaySwitch(frame) {
+    const pivot = switchPoint();
+    const changed = index >= pivot;
+    const finished = index === last();
+    const redirect = current.id === "redirect";
+    const crash = current.id === "recovery";
+    const firstLine = current.frames[0].detail[lang];
+    const prompt = crash
+      ? t("What if w1 stops after the search?", "w1 刚搜完就退出了，怎么办？")
+      : firstLine;
+    const send = crash ? t("Stop the first worker", "让第一个进程停下来")
+      : t("Reply “I meant the share link”", "补一句「我问的是分享链接」");
+    $("dispatch-note").textContent = changed ?
+      (crash ? t("The first worker stopped.", "第一个进程已退出。")
+        : t("When does the share link expire?", "分享链接多久过期？")) : prompt;
+    $("dispatch-label").textContent = finished ? t("Go back to the switch", "回到岔路口")
+      : changed ? t("Jump to the outcome", "直接看结果") : send;
+    $("dispatch").dataset.position = changed ? "turned" : "ready";
+    $("dispatch").hidden = false;
+
+    const file = $("file-label");
+    const link = $("link-label");
+    const sent = frame.deliveries.some(entry => entry.lane === "A" && entry.kind === "done");
+    const diverted = redirect && changed;
+    const seen = current.frames.slice(0,index+1);
+    const duration = (key, unit) => seen.find(f => f.evidence?.quote.startsWith(key))
+      ?.evidence.quote.match(new RegExp(unit + "=(\\d+)"))?.[1];
+    const days = duration("FILE_TTL","days");
+    const hours = duration("LINK_TTL","hours");
+    file.setAttribute("visibility", days && (redirect || (crash && sent)) ? "visible" : "hidden");
+    file.setAttribute("transform", diverted ? "translate(52 184)" : "translate(319 121)");
+    file.querySelector("rect").setAttribute("fill", diverted ? "#ff9d8f" : sent ? "#75f1d2" : "#ffda90");
+    const marker = frame.kind === "stale" ? "× " : (crash && sent) ? "✓ " : "";
+    file.querySelector("text").textContent = days ? marker + t("File · " + days + " days", "文件 · " + days + " 天") : "";
+    link.setAttribute("visibility", hours && sent ? "visible" : "hidden");
+    link.querySelector("text").textContent = hours ? t("✓ Link · " + hours + " hr", "✓ 链接 · " + hours + " 小时") : "";
+  }
+
   function draw(frame, previous) {
     cancelAnimationFrame(animation);
     const old = siding(frame);
     const divert = old && previous && !siding(previous);
     const blocked = frame.kind === "stale";
+    displaySwitch(frame);
     const faded = frame.kind === "expired";
     const start = performance.now();
-    const duration = 790 / speed;
+    const duration = (quick ? 510 : 790) / speed;
     const tracks = ["A", "B"].map(lane => {
       const item = frame.lanes[lane];
       const end = trainX(lane, item);
@@ -129,11 +188,16 @@
     $("switch").setAttribute("transform", `rotate(${old && frame.lanes.A.token === 1 ? 14 : 0} 222 164)`);
     const spur = $("spur");
     const length = spur.getTotalLength();
+    const arriving = frame.kind === "done" && frame.lane === "A";
+    const fileTag = $("file-label"), linkTag = $("link-label");
 
     function paint(now) {
       const fraction = previous && !motion.matches ? Math.min(1, (now - start) / duration) : 1;
       const progress = fraction ** 2 * (3 - 2 * fraction);
       for (const track of tracks) track(progress);
+      const fade = start => Math.max(0,(progress-start)/(1-start));
+      fileTag.setAttribute("opacity",divert ? fade(.54) : arriving && !old ? fade(.74) : 1);
+      linkTag.setAttribute("opacity",arriving ? fade(.74) : 1);
       if (divert) {
         const location = 14 + (length - 101) * progress;
         const point = spur.getPointAtLength(location);
@@ -234,9 +298,10 @@
   }
 
   function setUpRun() {
+    lab?.show(deadline);
     runs.forEach((run, i) => {
       const tab = $("scenarios").children[i];
-      tab.setAttribute("aria-pressed", run === current);
+      tab.setAttribute("aria-pressed", !deadline && run === current);
       tab.replaceChildren(element("span", "number", pad(i + 1)), element("span", "", run.title[lang]));
     });
     $("scrub").max = current.frames.length;
@@ -249,6 +314,10 @@
   }
 
   function render(previous) {
+    if (deadline) {
+      lab.render();
+      return;
+    }
     const frame = current.frames[index];
     $("replay").dataset.lane = frame.lane;
     $("replay").dataset.kind = frame.kind;
@@ -295,7 +364,10 @@
 
   function schedule() {
     clearTimeout(timer);
-    const wait = milestone(current.frames[index]) ? 2700 : 1700;
+    const frame = current.frames[index];
+    const wait = quick
+      ? (index === switchPoint() - 1 ? 1100 : milestone(frame) ? 1200 : frame.kind === "done" ? 850 : 600)
+      : milestone(frame) ? 2700 : 1700;
     timer = index === last() ? 0 : setTimeout(() => seek(index + 1, true), wait / speed);
   }
 
@@ -304,6 +376,7 @@
     index = Math.max(0, Math.min(target, last()));
     if (play) schedule();
     else {
+      quick = false;
       clearTimeout(timer);
       timer = 0;
     }
@@ -322,15 +395,45 @@
 
   function toggle() {
     if (timer) pause();
-    else seek(index === last() ? 0 : index, true);
+    else {
+      if (index === last()) quick = false;
+      seek(index === last() ? 0 : index, true);
+    }
   }
+
+  $("dispatch-action").addEventListener("click", () => {
+    const pivot = switchPoint();
+    if (index === last()) seek(pivot - 1);
+    else if (index >= pivot || motion.matches) seek(last());
+    else {
+      // Resolve the recorded search before turning the switch. This gives the
+      // previous train a real starting point even if the visitor acts early.
+      if (index !== pivot - 1) seek(pivot - 1);
+      quick = true;
+      seek(pivot, true);
+    }
+  });
 
   for (const item of runs) {
     $("scenarios").append(button("", "", () => {
+      deadline = false;
       current = item;
+      quick = false;
       setUpRun();
       seek(motion.matches ? last() : 0, !motion.matches);
     }));
+  }
+  if (lab) {
+    const tab = button("", "", () => {
+      pause();
+      deadline = true;
+      setUpRun();
+      render();
+      syncUrl();
+    });
+    tab.id = "deadline-tab";
+    $("scenarios").append(tab);
+    $("scenarios").classList.add("with-lab");
   }
   $("play").addEventListener("click", toggle);
   $("prev").addEventListener("click", () => seek(index - 1));
@@ -350,6 +453,7 @@
     syncUrl();
   });
   document.addEventListener("keydown", event => {
+    if (deadline) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.target.closest("header, input, summary")) return;
     if (event.code === "Space" && !event.target.closest("button, a")) toggle();
@@ -363,8 +467,8 @@
   });
   motion.addEventListener("change", () => { if (motion.matches) pause(); });
   setUpRun();
-  index = shared ? first - 1 : motion.matches ? last() : 0;
-  if (!motion.matches && !shared) schedule();
+  index = shared ? first - 1 : motion.matches ? last() : preview ? switchPoint() - 1 : 0;
+  if (!deadline && !motion.matches && !shared) schedule();
   render();
 })();
 

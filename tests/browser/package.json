@@ -1,0 +1,6 @@
+{
+  "name": "signal-yard-browser-checks",
+  "private": true,
+  "scripts": { "test": "node --test dispatch.test.cjs shift.test.cjs" },
+  "devDependencies": { "playwright-core": "1.66.1" }
+}

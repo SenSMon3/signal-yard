@@ -12,6 +12,8 @@ import stat
 from itertools import islice
 from pathlib import Path
 
+from .bounds import inspect_rule
+
 MAX_ENTRIES = 1024
 MAX_FILES = 128
 MAX_FILE_BYTES = 128 * 1024
@@ -24,8 +26,47 @@ MAX_QUERY = 200
 MAX_QUOTE = MAX_LINE_CHARS
 
 _TEXT_TYPES = frozenset(
-    "c cc cpp cs css csv go h hpp html ini java js json jsx kt lua md mdx mjs php ps1 "
-    "py pyi rb rs rst scala sh sql swift toml ts tsx txt vue xml yaml yml".split()
+    [
+        "c",
+        "cc",
+        "cpp",
+        "cs",
+        "css",
+        "csv",
+        "go",
+        "h",
+        "hpp",
+        "html",
+        "ini",
+        "java",
+        "js",
+        "json",
+        "jsx",
+        "kt",
+        "lua",
+        "md",
+        "mdx",
+        "mjs",
+        "php",
+        "ps1",
+        "py",
+        "pyi",
+        "rb",
+        "rs",
+        "rst",
+        "scala",
+        "sh",
+        "sql",
+        "swift",
+        "toml",
+        "ts",
+        "tsx",
+        "txt",
+        "vue",
+        "xml",
+        "yaml",
+        "yml",
+    ]
 )
 _TEXT_NAMES = {"dockerfile", "license", "makefile", "notice", "readme"}
 _DEVICE = re.compile(r"(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?: *\.|$)")
@@ -119,10 +160,17 @@ def _excerpt(line: str, query: str) -> str | None:
 
 
 def validate_tool(tool: str, args: dict) -> None:
-    """Check the same action grammar before dispatch and when parsing model output."""
+    """Validate arguments at the read boundary, including user-selected file paths."""
     if not isinstance(args, dict):
         raise ToolError("args must be a JSON object")
-    if tool == "list":
+    if tool == "deadline":
+        if args and (
+            args.keys() != {"path"}
+            or not _safe_path(args["path"])
+            or not args["path"].endswith(".py")
+        ):
+            raise ToolError("deadline expects an optional relative Python file path")
+    elif tool == "list":
         if args:
             raise ToolError("list takes empty args")
     elif tool == "search":
@@ -206,6 +254,11 @@ class Workspace:
         text = text.replace("\r\n", "\n").replace("\r", "\n")
         return text.removesuffix("\n").split("\n") if text else []
 
+    def document(self, path: str) -> str:
+        """Read one complete allowlisted file. Never feed truncated search results to a tool."""
+        validate_tool("read", {"path": path, "start": 1, "end": 1})
+        return "\n".join(self._read(path))
+
     def _candidates(self) -> tuple[list[str], bool]:
         """Charge entries before filtering and bound each directory listing."""
         remaining = MAX_ENTRIES
@@ -256,6 +309,8 @@ class Workspace:
 
     def run(self, tool: str, args: dict) -> dict:
         validate_tool(tool, args)
+        if tool == "deadline":
+            return self._deadline(args.get("path"))
         if tool == "read":
             path, start, end = args["path"], args["start"], args["end"]
             lines = self._read(path)
@@ -293,6 +348,28 @@ class Workspace:
         if query is None:
             return {"paths": paths, "truncated": truncated}
         return {"matches": matches, "truncated": truncated}
+
+    def _deadline(self, path: str | None) -> dict:
+        paths, truncated = ([path], False) if path else self._candidates()
+        if truncated:
+            return {"reason": "incomplete_scan"}
+        matches = {}
+        for candidate in paths:
+            if not candidate.endswith(".py"):
+                continue
+            try:
+                source = self._read(candidate)
+            except ToolError:
+                # A missing policy file can change which rule wins. Ask for a path.
+                return {"reason": "incomplete_scan"}
+            rule = inspect_rule(candidate, source)
+            if rule:
+                matches[candidate] = rule
+                if len(matches) == 3:
+                    break
+        if len(matches) > 1:
+            return {"reason": "multiple_rules", "paths": list(matches)}
+        return next(iter(matches.values()), {"reason": "no_rule"})
 
     def verify(self, citation: dict) -> dict:
         """Verify a literal quote against the current, unabridged line."""

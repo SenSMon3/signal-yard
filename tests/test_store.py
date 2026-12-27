@@ -28,7 +28,7 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(InputRejected):
             self.store.submit("r", "A", "alice", "Second", kind="reply", now=0)
         first = self.open_thread()
-        self.assertEqual(first, dict(thread="A", state="queued", rev=1, duplicate=False))
+        self.assertEqual(first, {"thread": "A", "state": "queued", "rev": 1, "duplicate": False})
         self.assertEqual(self.store.snapshot("A")["token"], 0)
         self.store.submit("r", "A", "alice", "Second", kind="reply", now=1)
         self.assertEqual(self.open_thread(now=2), dict(first, duplicate=True))
@@ -141,8 +141,8 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(
             failures,
             [
-                dict(thread="B", rev=1, token=1, state="failed", steps=0),
-                dict(thread="A", rev=2, token=2, state="failed", steps=2),
+                {"thread": "B", "rev": 1, "token": 1, "state": "failed", "steps": 0},
+                {"thread": "A", "rev": 2, "token": 2, "state": "failed", "steps": 2},
             ],
         )
         self.assertEqual([m["thread"] for m in self.store.outbox()], ["A", "B", "A"])
@@ -159,7 +159,7 @@ class StoreTests(unittest.TestCase):
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             batches = list(pool.map(compete, range(4)))
-        failure = dict(thread="A", rev=1, token=1, state="failed", steps=0)
+        failure = {"thread": "A", "rev": 1, "token": 1, "state": "failed", "steps": 0}
         self.assertCountEqual(batches, [(None, [failure])] + [(None, [])] * 3)
         self.assertEqual(len(self.store.outbox()), 1)
 
@@ -167,9 +167,11 @@ class StoreTests(unittest.TestCase):
         self.open_thread()
         self.store.claim("lost", now=0, ttl=1)
         self.open_thread("B", now=2)
-        with patch("signal_yard.store._history", side_effect=RuntimeError):
-            with self.assertRaises(RuntimeError):
-                self.store.claim_batch("w", now=2, ttl=5, max_attempts=1)
+        with (
+            patch("signal_yard.store._history", side_effect=RuntimeError),
+            self.assertRaises(RuntimeError),
+        ):
+            self.store.claim_batch("w", now=2, ttl=5, max_attempts=1)
         self.assertEqual(self.store.outbox(), [])
         self.assertEqual([t["state"] for t in self.store.threads()], ["running", "queued"])
         lease, failures = self.store.claim_batch("w", now=2, ttl=5, max_attempts=1)

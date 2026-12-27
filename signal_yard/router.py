@@ -36,6 +36,15 @@ class Router:
             _bounded(text, "message", 4096)
         return self.store.submit(event_id, thread, actor, text, kind=kind, now=self.clock())
 
+    def confirm(self, thread: str, rev: int, *, actor: str, event_id: str) -> dict:
+        """Called by an authenticated button handler. Chat and issue text cannot confirm."""
+        _bounded(event_id, "event id", 240)
+        _bounded(thread, "thread", 180)
+        _bounded(actor, "actor", 80)
+        return self.store.submit(
+            event_id, thread, actor, "", kind="confirm", expected_rev=rev, now=self.clock()
+        )
+
     def issue_comment(self, payload: dict, *, repo: str, allow: Collection[str]) -> dict | None:
         """Import a trusted issue_comment record. Ignore chatter and edited comments.
 
@@ -64,7 +73,7 @@ class Router:
         if not all(type(i) is int and i > 0 for i in (number, comment_id)):
             raise InputRejected("Invalid issue or comment id")
         command = re.fullmatch(
-            r"/yard[ \t]+(ask|reply|cancel)(?:[ \t\r\n]+(.*))?", body.strip(), flags=re.S
+            r"/yard[ \t]+(ask|reply|cancel)(?:[ \t\r\n]+(.*))?", body.strip(), flags=re.DOTALL
         )
         if not command:
             return None

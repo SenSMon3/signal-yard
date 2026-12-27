@@ -69,7 +69,22 @@ h1 { font-size: clamp(2.6rem, 5vw, 4.1rem); line-height: 1.13; margin-top: 7px }
 em { color: var(--sun) }
 :lang(zh-CN) h1 { font-size: clamp(2.2rem, 4.15vw, 3.45rem); font-weight: 700; margin-top: 15px }
 :lang(zh-CN) h1 em { font-style: normal; margin-left: -.3em }
-.intro p { color: var(--muted); width: 39%; max-width: 447px; font-size: 1.05rem; line-height: 1.56; padding-bottom: 3px }
+.intro { align-items: center; padding-block: clamp(20px, 2.5vw, 34px) }
+#dispatch { flex: 0 1 365px; min-width: 0; font-size: .98rem }
+.dispatch-note { padding-bottom: 9px; color: var(--ink); line-height: 1.35 }
+.dispatch-note span:first-child { font: bold .9em var(--mono); color: var(--sea); margin-right: 5px }
+#dispatch-action {
+  width: 100%; min-height: 48px; padding: 8px 12px;
+  justify-content: flex-start; gap: 14px; text-align: left;
+  color: #fff; background: #00675d; border: 1px solid #074845;
+  box-shadow: 0 3px 0 #084843; font-weight: 650;
+}
+#dispatch-action:hover { background: #00564f }
+#dispatch-action:active { transform: translateY(2px); box-shadow: none }
+#lever { transform-origin: 12px 21px }
+#dispatch[data-position="turned"] #lever { transform: rotate(-38deg) }
+#dispatch[data-position="turned"] #dispatch-action { background: var(--night); box-shadow: 0 3px 0 #071627 }
+#dispatch[data-position="turned"] #dispatch-action:hover { background: #243e60 }
 #scenarios {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
@@ -284,7 +299,7 @@ footer span { margin-right: auto; font-weight: 650 }
 @media (max-width: 1090px) {
   .wrap { width: 93% }
   .intro { gap: 3% }
-  .intro p { font-size: .96rem; width: 40% }
+  #dispatch { font-size: .91rem; flex-basis: 320px }
   .ticket { padding: 15px 0; gap: 9px }
   .outbox-title, .jump-row { padding: 13px 0 }
   .event { min-height: 155px }
@@ -309,7 +324,10 @@ footer span { margin-right: auto; font-weight: 650 }
   .intro { flex-direction: column; align-items: start; gap: 11px; padding: 26px 0 22px }
   h1 { font-size: clamp(2.45rem, 7.1vw, 3.55rem) }
   :lang(zh-CN) h1 { font-size: clamp(1.85rem, 6.7vw, 3rem); margin-top: 9px }
-  .intro p { width: 100%; max-width: 620px; font-size: 1rem }
+  .intro { padding-block: 18px 21px }
+  #dispatch { width: 100%; flex-basis: auto }
+  #dispatch-action { width: fit-content; min-height: 43px }
+  .dispatch-note { padding-bottom: 7px }
   .board { grid-template-columns: minmax(0, 1fr) }
   .console { border-radius: 0 }
   .event { min-height: 144px }
@@ -334,7 +352,9 @@ footer span { margin-right: auto; font-weight: 650 }
   .method-link { display: none }
   header nav { gap: 14px }
   #language { min-width: 45px; min-height: 35px }
-  .intro p { font-size: .93rem; line-height: 1.45 }
+  #dispatch-action { width: 100%; font-size: .92rem; gap: 11px; padding: 6px 10px }
+  #dispatch-action svg { width: 37px }
+  .dispatch-note { font-size: .89rem }
   .eyebrow { font-size: .73rem }
   #scenarios button { flex-direction: column; font-size: .86rem; gap: 4px; padding: 9px 4px 11px }
   #scenarios .number { font-size: .78rem }
@@ -387,6 +407,10 @@ footer span { margin-right: auto; font-weight: 650 }
 }
 @media (prefers-reduced-motion: no-preference) {
   #replay.playing #sparkles { animation: shine 3s ease-in-out alternate infinite }
+  #lever { transition: transform .4s cubic-bezier(.2,.9,.3,1.35) }
+  #dispatch-action { transition: background .23s }
+  #replay[data-kind="stale"] #gate { animation: warn .52s ease-out }
+  @keyframes warn { 0%,100% { opacity: 1 } 50% { opacity: .4 } }
   @keyframes shine { to { opacity: .27 } }
 }
 @media (forced-colors: active) {
@@ -491,3 +515,11 @@ footer span { margin-right: auto; font-weight: 650 }
   .demo-links .demo-switch { border: none; padding: 0 5px }
   .demo-links .demo-list { width: min(100%, 335px); top: calc(100% + 3px) }
 }
+
+#night-shift {background:#14233f;color:#fff4de;padding:8px 12px;border-radius:9px;white-space:nowrap}
+#label-desk {color:var(--sea);border-bottom:1px solid currentColor}
+@media(max-width:1030px){header nav .method-link{display:none}}
+@media(max-width:580px){#night-shift{font-size:13px;padding:6px 9px}header nav{flex-wrap:wrap}}
+@media (max-width:1050px){.method-link{display:none}}
+@media (max-width:530px){header nav{gap:12px} #label-desk{font-size:13px}}
+@media (max-width:440px){header #source{display:none}}

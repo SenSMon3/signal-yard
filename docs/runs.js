@@ -479,7 +479,7 @@ window.YARD_RUNS = [
         "evidence": {
           "path": "exports.py",
           "line": 6,
-          "quote": "LINK_TTL = timedelta(hours=24)  # Share links expire after 24 hours."
+          "quote": "LINK_TTL = timedelta(hours=24)  # Share links last up to 24 hours."
         },
         "lanes": {
           "A": {
@@ -530,7 +530,7 @@ window.YARD_RUNS = [
         "evidence": {
           "path": "exports.py",
           "line": 6,
-          "quote": "LINK_TTL = timedelta(hours=24)  # Share links expire after 24 hours."
+          "quote": "LINK_TTL = timedelta(hours=24)  # Share links last up to 24 hours."
         },
         "lanes": {
           "A": {
@@ -574,14 +574,14 @@ window.YARD_RUNS = [
           "zh": "回复 #42"
         },
         "detail": {
-          "en": "Share links expire in 24 hours.",
-          "zh": "分享链接 24 小时后过期。"
+          "en": "Share links last up to 24 hours.",
+          "zh": "分享链接最多能用 24 小时。"
         },
         "tool": "",
         "evidence": {
           "path": "exports.py",
           "line": 6,
-          "quote": "LINK_TTL = timedelta(hours=24)  # Share links expire after 24 hours."
+          "quote": "LINK_TTL = timedelta(hours=24)  # Share links last up to 24 hours."
         },
         "lanes": {
           "A": {
@@ -614,8 +614,8 @@ window.YARD_RUNS = [
             "rev": 2,
             "kind": "done",
             "text": {
-              "en": "Share links expire in 24 hours.",
-              "zh": "分享链接 24 小时后过期。"
+              "en": "Share links last up to 24 hours.",
+              "zh": "分享链接最多能用 24 小时。"
             }
           }
         ]
@@ -635,7 +635,7 @@ window.YARD_RUNS = [
         },
         "detail": {
           "en": "The 30-day answer belongs to the old question. Only the 24-hour reply reached #42.",
-          "zh": "30 天是文件的保留期。#42 只收到链接 24 小时后过期的回答。"
+          "zh": "30 天是文件的保留期。#42 只收到链接最多能用 24 小时的回答。"
         },
         "tool": "",
         "evidence": null,
@@ -670,8 +670,8 @@ window.YARD_RUNS = [
             "rev": 2,
             "kind": "done",
             "text": {
-              "en": "Share links expire in 24 hours.",
-              "zh": "分享链接 24 小时后过期。"
+              "en": "Share links last up to 24 hours.",
+              "zh": "分享链接最多能用 24 小时。"
             }
           }
         ]
@@ -1739,7 +1739,7 @@ window.YARD_RUNS = [
         "evidence": {
           "path": "exports.py",
           "line": 6,
-          "quote": "LINK_TTL = timedelta(hours=24)  # Share links expire after 24 hours."
+          "quote": "LINK_TTL = timedelta(hours=24)  # Share links last up to 24 hours."
         },
         "lanes": {
           "A": {
@@ -1799,7 +1799,7 @@ window.YARD_RUNS = [
         "evidence": {
           "path": "exports.py",
           "line": 6,
-          "quote": "LINK_TTL = timedelta(hours=24)  # Share links expire after 24 hours."
+          "quote": "LINK_TTL = timedelta(hours=24)  # Share links last up to 24 hours."
         },
         "lanes": {
           "A": {
@@ -1852,14 +1852,14 @@ window.YARD_RUNS = [
           "zh": "回复 #42"
         },
         "detail": {
-          "en": "Share links expire in 24 hours.",
-          "zh": "分享链接 24 小时后过期。"
+          "en": "Share links last up to 24 hours.",
+          "zh": "分享链接最多能用 24 小时。"
         },
         "tool": "",
         "evidence": {
           "path": "exports.py",
           "line": 6,
-          "quote": "LINK_TTL = timedelta(hours=24)  # Share links expire after 24 hours."
+          "quote": "LINK_TTL = timedelta(hours=24)  # Share links last up to 24 hours."
         },
         "lanes": {
           "A": {
@@ -1901,8 +1901,8 @@ window.YARD_RUNS = [
             "rev": 2,
             "kind": "done",
             "text": {
-              "en": "Share links expire in 24 hours.",
-              "zh": "分享链接 24 小时后过期。"
+              "en": "Share links last up to 24 hours.",
+              "zh": "分享链接最多能用 24 小时。"
             }
           }
         ]
@@ -1910,3 +1910,237 @@ window.YARD_RUNS = [
     ]
   }
 ];
+window.YARD_DEADLINE = {
+  "rules": {
+    "exports": {
+      "citations": [
+        {
+          "path": "exports.py",
+          "line": 5,
+          "quote": "FILE_TTL = timedelta(days=30)  # Export files are deleted after 30 days."
+        },
+        {
+          "path": "exports.py",
+          "line": 6,
+          "quote": "LINK_TTL = timedelta(hours=24)  # Share links last up to 24 hours."
+        },
+        {
+          "path": "exports.py",
+          "line": 10,
+          "quote": "return min(created + FILE_TTL, shared + LINK_TTL)"
+        }
+      ],
+      "cap": 24
+    },
+    "legacy": {
+      "citations": [
+        {
+          "path": "legacy.py",
+          "line": 3,
+          "quote": "RETENTION = timedelta(days=30)"
+        },
+        {
+          "path": "legacy.py",
+          "line": 4,
+          "quote": "PUBLIC = timedelta(hours=4)"
+        },
+        {
+          "path": "legacy.py",
+          "line": 8,
+          "quote": "return min(issued + PUBLIC, uploaded + RETENTION)"
+        }
+      ],
+      "cap": 4
+    }
+  },
+  "traces": {
+    "single": [
+      [
+        1,
+        "open",
+        ""
+      ],
+      [
+        1,
+        "claim",
+        ""
+      ],
+      [
+        1,
+        "renew",
+        ""
+      ],
+      [
+        1,
+        "checkpoint",
+        "deadline"
+      ],
+      [
+        1,
+        "renew",
+        ""
+      ],
+      [
+        1,
+        "done",
+        ""
+      ]
+    ],
+    "conflict": [
+      [
+        1,
+        "open",
+        ""
+      ],
+      [
+        1,
+        "claim",
+        ""
+      ],
+      [
+        1,
+        "renew",
+        ""
+      ],
+      [
+        1,
+        "checkpoint",
+        "deadline"
+      ],
+      [
+        1,
+        "renew",
+        ""
+      ],
+      [
+        1,
+        "waiting",
+        ""
+      ]
+    ],
+    "exports": [
+      [
+        1,
+        "open",
+        ""
+      ],
+      [
+        1,
+        "claim",
+        ""
+      ],
+      [
+        1,
+        "renew",
+        ""
+      ],
+      [
+        1,
+        "checkpoint",
+        "deadline"
+      ],
+      [
+        1,
+        "renew",
+        ""
+      ],
+      [
+        1,
+        "waiting",
+        ""
+      ],
+      [
+        2,
+        "reply",
+        ""
+      ],
+      [
+        2,
+        "claim",
+        ""
+      ],
+      [
+        2,
+        "renew",
+        ""
+      ],
+      [
+        2,
+        "checkpoint",
+        "deadline"
+      ],
+      [
+        2,
+        "renew",
+        ""
+      ],
+      [
+        2,
+        "done",
+        ""
+      ]
+    ],
+    "legacy": [
+      [
+        1,
+        "open",
+        ""
+      ],
+      [
+        1,
+        "claim",
+        ""
+      ],
+      [
+        1,
+        "renew",
+        ""
+      ],
+      [
+        1,
+        "checkpoint",
+        "deadline"
+      ],
+      [
+        1,
+        "renew",
+        ""
+      ],
+      [
+        1,
+        "waiting",
+        ""
+      ],
+      [
+        2,
+        "reply",
+        ""
+      ],
+      [
+        2,
+        "claim",
+        ""
+      ],
+      [
+        2,
+        "renew",
+        ""
+      ],
+      [
+        2,
+        "checkpoint",
+        "deadline"
+      ],
+      [
+        2,
+        "renew",
+        ""
+      ],
+      [
+        2,
+        "done",
+        ""
+      ]
+    ]
+  }
+};

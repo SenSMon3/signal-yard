@@ -1,0 +1,44 @@
+{
+  "environment": {
+    "python": "3.11.17",
+    "platform": "win32",
+    "process_start": "spawn"
+  },
+  "scenario": {
+    "orders": 12,
+    "contenders": 3,
+    "virtual_delay_seconds": 8,
+    "virtual_lease_seconds": 2,
+    "crash_after_checkpoint_exit": 73
+  },
+  "counts": {
+    "deferred": 12,
+    "cancelled": 1,
+    "claims_total": 24,
+    "claims_at_wake": 11,
+    "workers_with_a_claim": 3,
+    "duplicate_claims_at_wake": 0,
+    "recovered_claims": 1,
+    "checkpoints": 11,
+    "answers": 11,
+    "duplicate_deliveries": 0,
+    "deliveries_after_cancel": 0
+  },
+  "wall_ms": {
+    "whole_run": 1529.961,
+    "successful_claim_to_delivery": [
+      26.42,
+      43.878,
+      45.039,
+      45.704,
+      54.978,
+      61.858,
+      69.219,
+      70.269,
+      74.104,
+      196.151,
+      288.059
+    ],
+    "median": 61.858
+  }
+}

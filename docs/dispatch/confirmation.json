@@ -1,0 +1,69 @@
+{
+  "sample": {
+    "id": "enNo",
+    "text": "Can I return it? It arrived 9 days ago. Actually, I'll keep it.",
+    "order_days": 9,
+    "expected": {
+      "name": "decline",
+      "age_days": null
+    },
+    "suggestion": {
+      "age_days": 9,
+      "name": "eligibility"
+    },
+    "target": "decline",
+    "route": "eligibility"
+  },
+  "paths": {
+    "keep": {
+      "events": [
+        "open",
+        "claim",
+        "renew",
+        "waiting",
+        "cancel"
+      ],
+      "state": "cancelled",
+      "rev": 1,
+      "checks": 0,
+      "answers": 0,
+      "eligible": null
+    },
+    "check": {
+      "events": [
+        "open",
+        "claim",
+        "renew",
+        "waiting",
+        "confirm",
+        "claim",
+        "renew",
+        "checkpoint",
+        "renew",
+        "done"
+      ],
+      "state": "done",
+      "rev": 2,
+      "checks": 1,
+      "answers": 1,
+      "eligible": true
+    },
+    "late": {
+      "events": [
+        "open",
+        "claim",
+        "renew",
+        "waiting",
+        "reply",
+        "claim",
+        "renew",
+        "waiting"
+      ],
+      "state": "waiting",
+      "rev": 2,
+      "checks": 0,
+      "answers": 0,
+      "eligible": null
+    }
+  }
+}

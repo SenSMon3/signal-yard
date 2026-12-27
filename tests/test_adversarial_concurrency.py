@@ -1,6 +1,7 @@
 """A real subprocess, a TCP endpoint and a disk-backed SQLite database."""
 
 import unittest
+from itertools import pairwise
 
 from lab.crossing import LINES, run
 
@@ -65,5 +66,5 @@ class DeliveryTests(unittest.TestCase):
         self.assertLess(r["socket_timeout"], r["lease_seconds"])
         times = [r["blocked_at"], *r["drip_bytes_at"], r["released_at"]]
         self.assertGreater(len(r["drip_bytes_at"]), 1)
-        self.assertLess(max(b - a for a, b in zip(times, times[1:])), r["socket_timeout"])
+        self.assertLess(max(b - a for a, b in pairwise(times)), r["socket_timeout"])
         self.assertGreater(r["released_at"] - r["blocked_at"], r["socket_timeout"])

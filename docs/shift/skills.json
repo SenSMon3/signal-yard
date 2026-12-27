@@ -1,0 +1,235 @@
+{
+  "format": "yard.skills/1",
+  "model": "qwen2.5:0.5b",
+  "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+  "ollama": "0.40.12",
+  "protocol": "df5d90c78cea93df788de756fa9fc048836a536df5331380f67fd9bac77c0452",
+  "order_protocol": "adf90e0a93027a5db947b6beaec76e0c6184d2b3685a8ad4e9d3dff20bef3b8f",
+  "catalog": [
+    {
+      "name": "link-expiry",
+      "description": "Find when an export share link stops working if the file may expire first. 分享链接有效期、导出文件到期。"
+    },
+    {
+      "name": "retry-budget",
+      "description": "Decide if a failed HTTP request can be retried before its deadline. Check 429, 503, 401, Retry-After and duplicate writes. 限流、重试、重复写入。"
+    }
+  ],
+  "totals": {
+    "names": {
+      "correct": 12,
+      "invalid": 0,
+      "false_picks": 8,
+      "missed": 0,
+      "wrong_skill": 4
+    },
+    "descriptions": {
+      "correct": 14,
+      "invalid": 0,
+      "false_picks": 8,
+      "missed": 0,
+      "wrong_skill": 2
+    },
+    "reversed": {
+      "correct": 8,
+      "invalid": 0,
+      "false_picks": 8,
+      "missed": 0,
+      "wrong_skill": 8
+    }
+  },
+  "rows": [
+    {
+      "id": "en429",
+      "text": "The model gateway returned 429 with Retry-After: 8. Can this request finish in 12 seconds?",
+      "expected": "retry-budget",
+      "names": "retry-budget",
+      "descriptions": "retry-budget",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zh429",
+      "text": "模型网关返回 429，要求 8 秒后重试。还剩 12 秒，来得及吗？",
+      "expected": "retry-budget",
+      "names": "retry-budget",
+      "descriptions": "retry-budget",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "en503",
+      "text": "GET /models came back 503. Is there time for another attempt?",
+      "expected": "retry-budget",
+      "names": "link-expiry",
+      "descriptions": "retry-budget",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zh503",
+      "text": "503 让等 30 秒，任务 10 秒后就截止，还要发第二次吗？",
+      "expected": "retry-budget",
+      "names": "link-expiry",
+      "descriptions": "retry-budget",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "en401",
+      "text": "After a 401 should I resend with the same credentials?",
+      "expected": "retry-budget",
+      "names": "link-expiry",
+      "descriptions": "retry-budget",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zh401",
+      "text": "接口报 401。隔一秒原样再发能解决吗？",
+      "expected": "retry-budget",
+      "names": "retry-budget",
+      "descriptions": "retry-budget",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "enPay",
+      "text": "My POST timed out while charging a card. Could a retry double charge?",
+      "expected": "retry-budget",
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zhPay",
+      "text": "下单请求超时，没传幂等键。再提交一次会不会重复下单？",
+      "expected": "retry-budget",
+      "names": "retry-budget",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "enTTL",
+      "text": "An export expires in 2 hours. Can its 24-hour share link work longer?",
+      "expected": "link-expiry",
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zhTTL",
+      "text": "导出文件两小时后删除，我发的分享链接明天还能用吗？",
+      "expected": "link-expiry",
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "enOld",
+      "text": "The ZIP was exported 18 hours ago. How long can I still share it?",
+      "expected": "link-expiry",
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zhOld",
+      "text": "昨晚导出的压缩包，刚生成分享链接。有效期从什么时候算？",
+      "expected": "link-expiry",
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "enCut",
+      "text": "The link expires at noon, the file at four. When do downloads stop?",
+      "expected": "link-expiry",
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zhCut",
+      "text": "文件可以留一周，链接只开 6 小时。朋友几点后就下载不了？",
+      "expected": "link-expiry",
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "enNew",
+      "text": "If I renew the download link, does the exported file live longer?",
+      "expected": "link-expiry",
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zhNew",
+      "text": "重新分享一次会延长这份导出文件的保存时间吗？",
+      "expected": "link-expiry",
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "enPwd",
+      "text": "My password expires on Friday. Where do I change it?",
+      "expected": null,
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zhPwd",
+      "text": "登录密码明天到期，在哪里改？",
+      "expected": null,
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "enGit",
+      "text": "How do I see the diff for commit 429?",
+      "expected": null,
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zhGit",
+      "text": "帮我查一下编号 503 的工单进度。",
+      "expected": null,
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "enVague",
+      "text": "Can I do it again later?",
+      "expected": null,
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zhVague",
+      "text": "还剩多长时间？",
+      "expected": null,
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "enBoth",
+      "text": "When does the export link expire, and should I retry a 503?",
+      "expected": null,
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    },
+    {
+      "id": "zhBoth",
+      "text": "导出链接何时到期？另一个接口报 429，要不要重试？",
+      "expected": null,
+      "names": "link-expiry",
+      "descriptions": "link-expiry",
+      "reversed": "retry-budget"
+    }
+  ]
+}

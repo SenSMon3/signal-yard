@@ -1,91 +1,74 @@
 # Signal Yard
 
-用 Python 写的代码问答 Agent。它从本地文件里找答案，用 SQLite 保存提问、追问和工作进度。中途可以改口，回复留在本机，不会发到 GitHub。
+模型网关让你等 8 秒。只有一个 worker，下一条消息也得跟着等吗？
 
-[English](README.md) · [操作手册](OPERATIONS.md) · [交互回放](https://sensmon3.github.io/signal-yard/?lang=zh)
+Signal Yard 是个用 Python 写的 Agent Harness。它把对话、工具查到的结果和下次重试时间记在 SQLite 里。等网关的工夫，worker 可以先接别的活。原来的进程退出了，换一个也能接着做。
 
-## 我问的是分享链接
+[English](README.md) · [夜班调度](https://sensmon3.github.io/signal-yard/shift/?lang=zh) · [技能盲测](https://sensmon3.github.io/signal-yard/shift/?lang=zh&view=skills) · [退货工作台](https://sensmon3.github.io/signal-yard/dispatch/?lang=zh)
 
-文件保留 30 天，分享链接只管 24 小时。A 正在查文件时，用户把问题改成了链接。B 先查完，A 晚到一步。用 Python 3.11 或更新版本，在仓库根目录跑一次，只需标准库。
+[![橙色的 A17 被限流，绿色的 B04 先到站。把总时限从 12 秒改成 8 秒再看一次。](docs/shift/night.zh-CN.gif)](https://sensmon3.github.io/signal-yard/shift/?lang=zh)
 
-```sh
-python -m lab.crossing follow-up
-```
+## 把时限从 12 秒改成 8 秒
 
-```text
-follow-up  A=stale   B=done  outbox=1  Share links expire after 24 hours.
-```
-
-[第 15 步](https://sensmon3.github.io/signal-yard/?lang=zh&run=redirect&step=15)里 A 的回答被标成 `stale`。两个进程都算完了，发件箱只留下 B 的一条回复。要看完整的事件和候选答案，给命令加上 `--json`。
-
-[实验脚本](lab/crossing.py)在本机用 HTTP 服务模拟模型。运行 `python -m lab.crossing` 还能看到[进程中途退出](tests/test_adversarial_concurrency.py)和回复慢到租约过期时的结果。下面的演示可以逐步回放。
-
-[![两条轨道同时运行，追问到来后，旧回答在进入收件箱前被拦下。](docs/yard.svg)](https://sensmon3.github.io/signal-yard/?lang=zh&run=redirect&step=15)
-
-[拦下迟到的回答](https://sensmon3.github.io/signal-yard/?lang=zh&run=redirect&step=15) · [中断后接着查](https://sensmon3.github.io/signal-yard/?lang=zh&run=recovery&step=10) · [等用户补充信息](https://sensmon3.github.io/signal-yard/?lang=zh&run=clarify&step=3)
-
-## 跑一次
-
-用 Python 3.11 或更新版本，在仓库根目录执行。默认只用标准库，不用配密钥。
+装了 Python 3.11 或更新版本就能跑。演练在本机起一个 HTTP 服务，按脚本回复，用临时 SQLite 库记下每一步。时钟可以快进，不用等满 8 秒，也不用配密钥。
 
 ```sh
-python -m signal_yard demo --scenario redirect
-python -m signal_yard ask --root signal_yard/fixture "How many attempts do webhooks get?"
+git clone https://github.com/SenSMon3/signal-yard.git
+cd signal-yard
+python -m signal_yard drill --lang zh
 ```
 
-第一条命令的最后一行事件是 `stale`。在 #42 的发件箱里，只能看到链接 24 小时过期的回答。第二条命令会返回 [webhooks.py 第 3 行](signal_yard/fixture/webhooks.py#L3)，把首次投递算在内，一共尝试三次。
+- **第 0 秒**，A17 问分享链接还能用多久。网关返回 429，让它 8 秒后再来。
+- **第 1 秒**，B04 问 webhook 最多发几次。worker 从[这行代码](signal_yard/fixture/webhooks.py#L3)查到，算上第一次，一共 3 次。
+- **第 8 秒**，另一个 worker 接手 A17。链接本来能用 24 小时，可文件再过 6 小时就删了。[两个期限取较早的那个](signal_yard/fixture/exports.py#L5-L10)，所以答案是 6 小时。
 
-## 试试追问
-
-下面把两条[示例评论](examples/)导入一个新库，再启动两个 worker 处理队列。
+[把时限改成 8 秒](https://sensmon3.github.io/signal-yard/shift/?lang=zh&budget=8)，A17 还会重试吗？第一次收到 429 就能确定，等到可以重试时，工单已经到期了。
 
 ```sh
-python -m signal_yard --db demo.sqlite ingest examples/comment.json --repo paperkite/app --allow ada
-python -m signal_yard --db demo.sqlite ingest examples/follow-up.json --repo paperkite/app --allow ada
-python -m signal_yard --db demo.sqlite work --root signal_yard/fixture --jobs 2
-python -m signal_yard --db demo.sqlite outbox
+python -m signal_yard drill --lang zh --budget 8
+python -m signal_yard drill --lang zh --event cancel
+python -m signal_yard drill --lang zh --trace-json shift.json
 ```
 
-同一条评论重复导入，队列里也只有一份。`ingest` 读取可信的 GitHub `issue_comment` 文件，认 `/yard ask`、`/yard reply` 和 `/yard cancel` 三个命令。它不会启动 webhook 服务，也不会向 GitHub 发评论。
+[20 条回放](docs/gateway.zh-CN.md)里还有接手晚了、连续两次 503、凭据被拒等情况。想看进程真的中断，跑 `python -m lab.contenders`。[这次实测](docs/contenders.zh-CN.md)一共 12 单，1 单撤回，一个进程刚写完检查点就退出了。剩下 11 单各有一条本地答复，没有重复。
 
-想边跑边问，可以在一个终端开着 `work --watch`，另一个终端用 `open`、`reply` 和 `cancel` 操作同一个库。[运行说明](OPERATIONS.md)里有完整命令和状态表。
+## “登录密码明天到期，在哪里改？”
 
-## 接模型
+一个技能管分享链接，另一个管请求重试。这个问题，哪个都帮不上。
 
-默认按关键词查找，直接把匹配的代码行返回来。要让模型自己选工具，可以接支持 JSON 对象输出的 Chat Completions 服务。把 `local-model` 换成你服务里的模型名。
+Qwen2.5 0.5B 选了 `link-expiry`。把技能清单和输出约束里的候选值一起倒过来，它又选了 `retry-budget`。[点这里，自己换一下顺序。](https://sensmon3.github.io/signal-yard/shift/?lang=zh&view=skills&sample=zhPwd)
+
+[这 24 道中英文题](docs/skill-eval.zh-CN.md)跑了三遍。只给技能名，答对 12 道。加上描述，答对 14 道。交换顺序后，只对了 8 道。这里只测了一个小模型，题目也是固定的。
 
 ```sh
-python -m signal_yard ask --root signal_yard/fixture --model local-model --endpoint http://127.0.0.1:8000/v1/chat/completions "When do share links expire?"
+python -m signal_yard skills
+python -m signal_yard skills link-expiry
+python -m lab.skill_eval
 ```
 
-服务需要认证时，先设置环境变量 `YARD_API_KEY`，再加 `--api-key-env YARD_API_KEY`。模型会收到对话和工具查到的源码片段。建议单独准备一小份去掉敏感信息的代码，把数据库放在目录外。远程服务需要 HTTPS。
+所以[技能选择器](docs/skills.zh-CN.md)只推荐名字和版本。要不要用，由你决定。哪些工具能调、引用的代码还在不在，由宿主检查。开启重试或挂上技能后，配置不同的模型、接口或技能版本都不能接走这轮任务。
 
-命令行接模型时，默认单次读写最多等 25 秒，连接建立后整次 HTTP 请求和响应最多等 45 秒。加 `--response-budget 35 --ttl 60` 可以给建连和写库多留些时间。域名解析、建连和 TLS 握手另算。
+## 再试三件事
 
-## 引文对了，答案就对吗
+- [“刚才问的是链接。”](https://sensmon3.github.io/signal-yard/?lang=zh&run=redirect&step=15) 旧问题可以查完，发件箱里只会留下新问题的答复。
+- [“刚才那张面单打出来了吗？”](https://sensmon3.github.io/signal-yard/dispatch/?lang=zh&step=lost) 打印机收到了任务，回执却丢了。换一台记不住请求编号的打印机，再决定要不要重发。[六个项目怎么处理同一笔退货](docs/dispatch.zh-CN.md)。
+- [“24 小时是从哪儿查到的？”](docs/walkthrough.zh-CN.md) 从本地代码找依据、导入评论、接入自己的模型。引文能逐字对上，结论仍有可能算错。
 
-原文写 24 小时，模型可以一字不差地引用它，转头却回答 999 小时。[这个反例](tests/test_evidence.py)一直保留在测试里。只引一个字母或一个句号会被退回，核对原文也无法判断模型有没有读懂它。
-
-只想看原文，给 `ask` 或每个 `work` 进程加 `--quotes-only`。发件箱里的最终答案只保留核对过的引文。模型仍可能选错段落。
-
-## 中途出问题会怎样
-
-- 收到追问后，讨论串的版本号加一。旧 worker 再回来，只能记下一条 `stale` 事件。
-- worker 中途退出，已经完成的查找会保留。租约过期后，另一个 worker 可以接着上次的进度往下查。
-- worker 拿到 SQLite 写锁后才检查租约。如果排队等锁时租约已过期，这条回复就不会发出去。
-- 回答里引用的代码要在本轮查到过。写入发件箱前还会再读一次原文件，核对行号和原文。引文对得上，模型也有可能理解错。
-
-把路由和执行分开的做法参考了 [DeepSeek 公开的 Superagent 原型](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/003-execution.md)。调度、存储和只读工具在本仓库独立实现，运行时不需要 DSH。
-
-## 测试和回放
+## 装到自己的环境里
 
 ```sh
-python -m unittest discover -s tests
-python -m lab.render
+python -m pip install .
+signal-yard ask --root signal_yard/fixture "How many attempts do webhooks get?"
 ```
 
-测试用临时目录和本机模拟服务。HTTPS 测试用 `openssl` 生成一次性证书，没装这个命令会跳过该项。网页播放的是 Python 调度器在可控时钟下跑出的[事件记录](docs/runs.js)，浏览器里不用填密钥。恢复场景在两个步骤之间断开 worker。另有一个[进程中断测试](tests/test_store_crash.py)会在事务尚未提交时直接退出子进程。
+核心功能只用标准库。文件读取器会拒绝硬链接，用 uv 安装时请运行 `uv pip install --link-mode copy .`。想导出二进制链路，先装 `python -m pip install ".[trace]"`，再跑 `signal-yard drill --otlp shift.pb`。
 
-## 许可
+| 想看哪部分 | 对应文档 |
+| --- | --- |
+| 进程退出后怎么接手 | [重试与租约](docs/defer.zh-CN.md) · [记忆](docs/memory.zh-CN.md) · [工具子进程](docs/runner.zh-CN.md) |
+| 和其他服务怎么配合 | [MCP](docs/mcp.zh-CN.md) · [Redis 队列与模型网关](docs/dispatch-infra.zh-CN.md) · [Wasmtime](docs/wasm.zh-CN.md) |
+| 如何测试和部署 | [运行限制](OPERATIONS.md) · [复现并发问题](CONTRIBUTING.md) · [确认流程](docs/confirmation.zh-CN.md) |
 
-原创代码采用 [PolyForm Noncommercial 1.0.0](LICENSE.md)。协议允许范围以外的商用需另行授权。适用范围和署名见 [NOTICE](NOTICE)。
+路由和执行分开的做法参考了 [DeepSeek 的 Superagent 原型](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/003-execution.md)。Signal Yard 可以独立运行。
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md) · [许可范围和署名](NOTICE)

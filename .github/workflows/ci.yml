@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      live:
+        description: Run the queue, gateway and batcher on a fresh Redis instance
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,3 +41,96 @@ jobs:
           python -m lab.crossing
           python -m lab.render
           git diff --exit-code -- docs/runs.js
+          python -m lab.dispatch
+          python -m lab.intent_eval
+          python -m lab.confirmation
+          python -m lab.shift
+          python -m lab.skill_eval
+      - name: Exercise installed CLI outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          signal-yard skills link-expiry
+          signal-yard drill --budget 12 --json --trace-json "$RUNNER_TEMP/yard.json"
+          signal-yard drill --budget 8 --lang zh
+
+  dispatch:
+    if: >-
+      github.repository == 'SenSMon3/signal-yard' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SenSMon3/source-window
+          ref: 5014895955d72b312891ceeabb83d75c115c0ea8
+          path: .lab/source-window
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SenSMon3/tool-receipts
+          ref: e93a7fd0fb234a5e3cf03624da829eae6bed17c5
+          path: .lab/tool-receipts
+          persist-credentials: false
+      - name: Run the full suite with optional integrations
+        run: |
+          python -m pip install '.[mcp,trace,wasm]' .lab/source-window .lab/tool-receipts
+          python -m pip check
+          python -m unittest discover -s tests -v
+      - name: Rebuild and check the orders from the two recorded tool suggestions
+        run: |
+          python -m lab.dispatch --rebuild --wasm --otlp "$RUNNER_TEMP/trace.pb" --write "$RUNNER_TEMP/orders.json"
+          python -m lab.dispatch --check "$RUNNER_TEMP/orders.json"
+          signal-yard drill --otlp "$RUNNER_TEMP/drill.pb"
+          test -s "$RUNNER_TEMP/drill.pb"
+          test -s "$RUNNER_TEMP/trace.pb"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Check both languages in headless Chrome
+        working-directory: tests/browser
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+
+      # The extra services run only when requested from the Actions tab.
+      - if: inputs.live
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SenSMon3/model-ferry
+          ref: 13909896f70930a659ef5828ea6609eb42d71669
+          path: .lab/model-ferry
+          persist-credentials: false
+      - if: inputs.live
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SenSMon3/batch-lane
+          ref: 8185a529ab0d30986c3dfa4ec6648a3731ea6ac8
+          path: .lab/batch-lane
+          persist-credentials: false
+      - if: inputs.live
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SenSMon3/redis-inference-queue
+          ref: ae4a9ab94e9eb1d301cdbccb1151682a06283ee3
+          path: .lab/redis-inference-queue
+          persist-credentials: false
+      - name: Check the same orders through the live local services
+        if: inputs.live
+        run: |
+          sudo apt-get -qq -o Acquire::Retries=3 update
+          sudo apt-get install -y --no-install-recommends redis-server
+          npm --prefix .lab/redis-inference-queue ci --ignore-scripts --no-audit --no-fund
+          python -m pip install .lab/model-ferry .lab/batch-lane
+          python -m pip check
+          python -m lab.dispatch --live .lab --wasm --write "$RUNNER_TEMP/live.json"
+          python -m lab.dispatch --check "$RUNNER_TEMP/live.json"
