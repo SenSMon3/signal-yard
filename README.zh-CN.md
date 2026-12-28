@@ -1,8 +1,8 @@
 # Signal Yard
 
-Signal Yard 是一个用 Python 写的 Agent 运行时。自带的 worker 可以检索本地文件，在回复里附上文件名和行号。任务进度保存在 SQLite 里，进程重启后可以接着跑。
+Signal Yard 是用 Python 写的 Agent 运行时。任务进度保存在 SQLite 里，进程重启后能接着跑。自带的两个 worker，一个查本地文件、给出原文和行号，另一个给 [Triage Desk](https://github.com/SenSMon3/triage-desk/blob/main/README.zh-CN.md) 初审退货申请。
 
-[English](README.md) · [使用示例](docs/walkthrough.zh-CN.md) · [在线演示](https://sensmon3.github.io/signal-yard/shift/?lang=zh)
+[English](README.md) · [使用示例](docs/walkthrough.zh-CN.md) · [重试演示](https://sensmon3.github.io/signal-yard/shift/?lang=zh) · [退货申请](https://sensmon3.github.io/triage-desk/returns/?lang=zh)
 
 ## 快速开始
 
@@ -31,6 +31,16 @@ signal-yard outbox --thread issue-42
 如果你用 `signal-yard reply` 补充了问题，正在处理上一版问题的 worker 会丢弃旧答案。回复保存在本地，不会自动发到 GitHub。
 
 需要模型时，给 `work` 传入 `--endpoint` 和 `--model`。服务端需要兼容 Chat Completions 接口。详见[模型设置](docs/walkthrough.zh-CN.md)和[重试规则](docs/defer.zh-CN.md)。
+
+## 在退货工单里怎么用
+
+店铺给了 14 天退货期。买家第 14 天晚上提交申请，第二天早上才轮到这单。Triage Desk 在提交时就记下了签收天数，初审仍按第 14 天算。
+
+客服会看到对应的退货条款和回复草稿。如果买家中途撤销申请，工单台会丢弃迟到的初审结果。是否同意退货、如何退款，由店家决定。
+
+[运行整套系统](https://github.com/SenSMon3/triage-desk/blob/main/README.zh-CN.md) · [单独配置初审进程](docs/aftercare.zh-CN.md)
+
+## 参考资料
 
 [工具执行](docs/runner.zh-CN.md) · [MCP](docs/mcp.zh-CN.md) · [部署](OPERATIONS.md) · [参与开发](CONTRIBUTING.md)
 

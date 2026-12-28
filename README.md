@@ -1,8 +1,8 @@
 # Signal Yard
 
-Signal Yard is a Python agent runtime for answering questions about local files. Workers save their progress in SQLite and can resume interrupted jobs after a restart.
+Signal Yard is a Python runtime for agents that need to finish a job after a restart. It saves each step in SQLite. The included workers answer questions about local files and review return requests for [Triage Desk](https://github.com/SenSMon3/triage-desk).
 
-[简体中文](README.zh-CN.md) · [Examples](docs/walkthrough.md) · [Demo](https://sensmon3.github.io/signal-yard/shift/?lang=en)
+[简体中文](README.zh-CN.md) · [Examples](docs/walkthrough.md) · [Retry demo](https://sensmon3.github.io/signal-yard/shift/?lang=en) · [Returns](https://sensmon3.github.io/triage-desk/returns/?lang=en)
 
 ## Quickstart
 
@@ -31,6 +31,16 @@ Use `signal-yard work --root ./src --watch` to process new questions as they arr
 If you update a question with `signal-yard reply` while a worker is processing it, the worker discards the old answer. Replies stay in the local outbox.
 
 To use a model, pass `--endpoint` and `--model` to `work`. The endpoint must support the Chat Completions API. See [model configuration](docs/walkthrough.md#let-a-model-choose-tools) and [retry settings](docs/defer.md).
+
+## Reviewing a return
+
+A customer files on day 14. The worker picks up the request the next morning. Triage Desk saved the age of the order when the customer applied, so the worker still checks it against day 14.
+
+Staff get the policy excerpt and a suggested reply. If the buyer cancels while the worker is reading the policy, the desk discards the result. Staff handle the decision and the refund.
+
+[Run both services](https://github.com/SenSMon3/triage-desk#run-your-own-desk) · [Configure a separate worker](docs/aftercare.md)
+
+## Reference
 
 [Tool execution](docs/runner.md) · [MCP](docs/mcp.md) · [Deployment](OPERATIONS.md) · [Contributing](CONTRIBUTING.md)
 

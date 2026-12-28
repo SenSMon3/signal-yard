@@ -62,7 +62,8 @@ async function checkRoute(page, expected) {
   const lang = await page.locator("html").getAttribute("lang");
   assert.equal(lang.split("-")[0], expected.lang);
   const links = await page.locator("a.localized").evaluateAll(items => items.map(a => a.href));
-  assert.ok(links.length > 0);
+  assert.ok(links.some(href => href.startsWith("https://sensmon3.github.io/triage-desk/returns/")));
+  assert.ok(links.some(href => new URL(href).pathname.endsWith("/dispatch/")));
   for (const href of links) assert.equal(new URL(href).searchParams.get("lang"), expected.lang, href);
 }
 
