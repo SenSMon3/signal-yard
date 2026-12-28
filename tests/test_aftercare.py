@@ -70,6 +70,8 @@ class Routing(Fixture):
             answer = self.agent.assess(job(ageDays=0))
         self.assertEqual(answer["source"], "rules")
         self.assertEqual(answer["decision"], "RECOMMEND_APPROVAL")
+        self.assertIn("on the day of delivery", answer["summary"])
+        self.assertIn("签收当天", self.agent.assess(job(ageDays=0, lang="zh"))["summary"])
 
     def test_day_boundary_and_exact_merchant_evidence(self):
         result = self.agent.assess(job())
@@ -132,6 +134,46 @@ class Routing(Fixture):
                 self.assertTrue(decision["eligible"])
                 self.assertEqual(decision["decision"], "MANUAL_REVIEW")
         self.agent.classifier.classify.assert_not_called()
+
+    def test_disputed_delivery_does_not_ask_the_buyer_to_mail_back_a_missing_parcel(self):
+        self.agent.classifier = Mock()
+        for note, lang in (
+            ("Marked as delivered but it's not here.", "en"),
+            ("I haven’t received my order.", "en"),
+            ("物流显示已签收，家里没收到快递。", "zh"),
+            ("这个包裹丢了。", "zh"),
+        ):
+            with self.subTest(note=note):
+                row = self.agent.assess(job(lang=lang, ageDays=3, detail=note))
+                self.assertEqual(row["decision"], "MANUAL_REVIEW")
+                self.assertIn("签收凭证" if lang == "zh" else "proof of delivery", row["summary"])
+                self.assertNotIn("签收已满" if lang == "zh" else "after delivery", row["summary"])
+                self.assertIn("不用" if lang == "zh" else "don't need", row["draft"])
+                self.assertEqual(row["policy"]["quote"], RULE)
+                self.assertTrue(row["eligible"])
+        self.agent.classifier.classify.assert_not_called()
+
+    def test_refund_inquiries_route_to_the_payment_record_even_after_the_return_window(self):
+        self.agent.classifier = Mock()
+        for note, lang in (
+            ("I never got my refund.", "en"),
+            ("Where’s my refund?", "en"),
+            ("后台写着已退款，但我还没收到退款。", "zh"),
+            ("查不到这笔退款进度。", "zh"),
+        ):
+            with self.subTest(note=note):
+                row = self.agent.assess(job(lang=lang, ageDays=28, detail=note))
+                self.assertEqual(row["decision"], "MANUAL_REVIEW")
+                self.assertIn("原支付单" if lang == "zh" else "original payment", row["summary"])
+                self.assertNotIn("超期" if lang == "zh" else "deadline", row["draft"])
+                self.assertFalse(row["eligible"])
+        self.agent.classifier.classify.assert_not_called()
+
+    def test_receiving_an_item_is_not_the_same_as_disputing_delivery(self):
+        for note in ("已签收，颜色不喜欢，想退货。", "Got my order but changed my mind.", "I'd like a refund."):
+            self.assertEqual(Intake.assess("CHANGE_MIND", note, None).issue, "CHANGE_MIND")
+        self.assertEqual(Intake.assess("CHANGE_MIND", "退了两次，电池还在冒烟", None).issue, "SAFETY")
+        self.assertEqual(Intake.assess("DAMAGED", "Where is my refund?", None).issue, "DAMAGED")
 
     def test_invalid_identity_or_types_never_reach_model(self):
         self.agent.classifier = Mock()

@@ -48,6 +48,25 @@ _WRONG = re.compile(
     r"|错货|错发|发错|寄错|款式不对|货不对板",
     re.I,
 )
+# A delivery scan isn't proof that the buyer has a parcel to send back.
+# Match refund questions first: "I never got my refund" isn't a lost parcel.
+_REFUND_TRACE = re.compile(
+    r"\b(?:where(?:['’]s| is) (?:the |my )?refund|refund (?:status|pending|missing|hasn['’]t arrived)"
+    r"|(?:never|not|haven['’]t|didn['’]t) (?:received?|get|got|seen) (?:my |the |a )?refund"
+    r"|already (?:got a refund|refunded)|refunded (?:me )?twice)\b"
+    r"|退款.{0,8}(?:没到|未到|不到|没收到|未收到|进度|到哪|查不到|多久|什么时候)"
+    r"|(?:没有?|未|还没|没能)收到.{0,4}退款|已(?:经)?退款|重复退款|退了两次|退了两笔",
+    re.I,
+)
+_MISSING_PARCEL = re.compile(
+    r"\b(?:(?:never|not|haven['’]t|didn['’]t) (?:received?|get|got) "
+    r"(?:(?:my|the|this|a) )?(?:parcel|package|order|delivery|item|it)"
+    r"|(?:package|parcel|order|item) (?:is missing|never arrived|hasn['’]t arrived|was lost|was stolen)"
+    r"|(?:marked|says|shows) (?:as )?delivered.{0,40}(?:missing|not here|nothing|nowhere|can['’]t find))\b"
+    r"|(?:没有?|未|没能)收到(?:货|包裹|快递|商品|东西)|(?:快递|包裹|货物).{0,6}(?:没到|未到|没收到|丢了|丢失)"
+    r"|(?:显示|已)签收.{0,18}(?:没收|未收|找不到|没拿|没有拿|没见)|本人(?:并未|没有|未|没)签收",
+    re.I,
+)
 _CONSULT = re.compile(
     r"\b(?:cancel\w*|unsafe|danger\w*|injur\w*|overheat\w*|human agent"
     r"|exchang\w*|replac\w*|reship\w*|swap\w*|partial (?:return|refund)"
@@ -130,6 +149,8 @@ class Intake:
         if reason in {"WRONG_ITEM", "DAMAGED"}:
             return cls(reason)
         for pattern, label in (
+            (_REFUND_TRACE, "REFUND_TRACE"),
+            (_MISSING_PARCEL, "MISSING_PARCEL"),
             (_CONSULT, "OTHER"),
             (_DAMAGE, "DAMAGED"),
             (_WRONG, "WRONG_ITEM"),
@@ -151,6 +172,14 @@ class Intake:
 # Wording is owned by the merchant, not by the model. Each pair contains
 # a private staff instruction and a draft for a human to review.
 _EN = {
+    "MISSING_PARCEL": (
+        "Check the outbound tracking number and proof of delivery before asking for a return.",
+        "We'll check the delivery scan with the carrier. You don't need to send anything back while we look into this.",
+    ),
+    "REFUND_TRACE": (
+        "Look up the original payment and any existing refund before issuing another one.",
+        "We'll check the original payment and get back to you with the refund status. You don't need to apply again.",
+    ),
     "SAFETY": (
         "Possible safety issue. Refer this to the product safety team before arranging a return.",
         "We’ve flagged this for a safety review. Please wait for us to confirm how to handle the item.",
@@ -181,6 +210,14 @@ _EN = {
     ),
 }
 _ZH = {
+    "MISSING_PARCEL": (
+        "买家说没收到货。先核对发货运单和签收凭证，暂时别让买家寄回。",
+        "我们会联系快递核实包裹送到了哪里。你先不用办寄回手续。",
+    ),
+    "REFUND_TRACE": (
+        "先查原支付单和退款流水，确认是否已经退过，避免重复退款。",
+        "我们会核对这笔订单的退款进度，有结果就告诉你。你不用重新申请。",
+    ),
     "SAFETY": (
         "留言提到了安全隐患。先转交负责产品安全的同事核实，暂缓安排寄回。",
         "我们会先核实你提到的安全问题，确认处理方式后再联系你。",
@@ -229,13 +266,19 @@ def propose(data: dict, observation: dict) -> tuple[str, dict]:
         else:
             route = "STANDARD"
     if data["lang"] == "zh":
-        prefix = f"申请时签收已满 {age} 天，常规退货期 {days} 天。"
+        filed = f"申请时签收已满 {age} 天" if age else "买家在签收当天提交了申请"
+        prefix = f"{filed}，常规退货期 {days} 天。"
         instruction, draft = _ZH[route]
     else:
         elapsed = f"{age} {'day' if age == 1 else 'days'}"
         window = f"{days} {'day' if days == 1 else 'days'}"
-        prefix = f"Filed {elapsed} after delivery. The return window is {window}. "
+        filed = f"Filed {elapsed} after delivery" if age else "Filed on the day of delivery"
+        prefix = f"{filed}. The return window is {window}. "
         instruction, draft = _EN[route]
+    if route in {"MISSING_PARCEL", "REFUND_TRACE"}:
+        # The ordinary window still applies to the recorded date, but doesn't
+        # settle a delivery dispute or explain the timing of a bank transfer.
+        prefix = ""
     if data["source"] == "model" and route in {"DAMAGED", "WRONG_ITEM"}:
         # A classifier can be wrong even with a verbatim quote. Staff see its
         # concern, but the draft must not assume the buyer reported that issue.

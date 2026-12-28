@@ -44,6 +44,10 @@ Triage Desk freezes the number of calendar days since delivery when the buyer ap
 | Returnable item, ordinary change of mind, submitted on the last day | Recommend approval, pending staff review |
 | Outside the window or excluded from ordinary returns | Ask staff to check exceptions |
 | Damage, wrong shipment, unclear request or conflicting note | Ask staff to investigate |
+| “Marked as delivered but it's not here.” | Check the outbound tracking number and proof of delivery before arranging a return |
+| “I never got my refund.” | Check the original payment and the provider's refund record before issuing another refund |
+
+The last two examples trigger local checks even when the buyer picks *Changed my mind*. A delivery date still determines the policy window. It can't tell staff who accepted the parcel or whether a refund has reached the buyer's account.
 
 `eligible` describes timing alone. A defective item on day three can have `eligible: true` and `decision: MANUAL_REVIEW`.
 
