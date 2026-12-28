@@ -40,8 +40,11 @@ _WRONG = re.compile(
     re.I,
 )
 _CONSULT = re.compile(
-    r"\b(?:cancel\w*|unsafe|danger\w*|injur\w*|overheat\w*|human agent)\b"
-    r"|取消|撤销|撤回|不退了|人工|受伤|起火|安全问题",
+    r"\b(?:cancel\w*|unsafe|danger\w*|injur\w*|overheat\w*|human agent"
+    r"|exchang\w*|replac\w*|reship\w*|swap\w*|partial (?:return|refund)"
+    r"|only (?:one|some)|no refund|(?:do not|don['’]t) (?:want (?:a )?)?refund)\b"
+    r"|取消|撤销|撤回|不退了|人工|受伤|起火|安全问题|换货|换[大小一]|换个|补发|重发"
+    r"|只换|别退|不要退|不想退|不用退|只退|部分退|退一[件个半]|差价",
     re.I,
 )
 

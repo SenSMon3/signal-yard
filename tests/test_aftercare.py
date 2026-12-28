@@ -101,6 +101,22 @@ class Routing(Fixture):
                 self.assertTrue(answer["eligible"])
                 self.assertEqual(answer["decision"], "MANUAL_REVIEW")
 
+    def test_exchange_and_partial_refund_notes_need_a_person(self):
+        self.agent.classifier = Mock()
+        for note in (
+            "想换大一码，只换货，不要退款。",
+            "两个杯子只退一件。",
+            "Exchange this for a larger size, no refund please.",
+            "Could you reship the box?",
+            "I’d like a partial refund.",
+            "Please don’t refund this as a return.",
+        ):
+            with self.subTest(detail=note):
+                decision = self.agent.assess(job(detail=note, ageDays=3))
+                self.assertTrue(decision["eligible"])
+                self.assertEqual(decision["decision"], "MANUAL_REVIEW")
+        self.agent.classifier.classify.assert_not_called()
+
     def test_invalid_identity_or_types_never_reach_model(self):
         self.agent.classifier = Mock()
         for changes in (
