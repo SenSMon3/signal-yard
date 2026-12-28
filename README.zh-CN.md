@@ -2,7 +2,7 @@
 
 Signal Yard 是用 Python 写的 Agent 运行时。任务进度保存在 SQLite 里，进程重启后能接着跑。自带的两个 worker，一个查本地文件、给出原文和行号，另一个给 [Triage Desk](https://github.com/SenSMon3/triage-desk/blob/main/README.zh-CN.md) 初审退货申请。
 
-[English](README.md) · [使用示例](docs/walkthrough.zh-CN.md) · [重试演示](https://sensmon3.github.io/signal-yard/shift/?lang=zh) · [退货申请](https://sensmon3.github.io/triage-desk/returns/?lang=zh)
+[English](README.md) · [使用示例](docs/walkthrough.zh-CN.md) · [重试演示](https://sensmon3.github.io/signal-yard/shift/?lang=zh) · [店铺退货](https://sensmon3.github.io/triage-desk/returns/?lang=zh&view=shop)
 
 ## 快速开始
 
@@ -36,7 +36,9 @@ signal-yard outbox --thread issue-42
 
 店铺给了 14 天退货期。买家第 14 天晚上提交申请，第二天早上才轮到这单。Triage Desk 在提交时就记下了签收天数，初审仍按第 14 天算。
 
-客服会看到对应的退货条款和回复草稿。如果买家中途撤销申请，工单台会丢弃迟到的初审结果。是否同意退货、如何退款，由店家决定。
+如果买家写的是“物流显示已签收，家里没收到快递”，即使还在退货期内，客服也会先看到核实签收凭证的提醒。买家中途撤销申请，迟到的初审结果就作废。
+
+[这段实录](https://sensmon3.github.io/demos/?lang=zh&film=shop)演示了另一笔退货。仓库验完货，客服申请退款，店铺却没回消息。查原支付单的是 Triage Desk，负责初审的 worker 拿不到店铺密钥。
 
 [运行整套系统](https://github.com/SenSMon3/triage-desk/blob/main/README.zh-CN.md) · [单独配置初审进程](docs/aftercare.zh-CN.md)
 

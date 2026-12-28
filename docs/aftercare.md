@@ -1,10 +1,12 @@
 # Screening returns for Triage Desk
 
-[简体中文](aftercare.zh-CN.md) · [Install the two services together](https://github.com/SenSMon3/triage-desk) · [Try the browser version](https://sensmon3.github.io/triage-desk/returns/?lang=en) · [Watch the installed app](https://sensmon3.github.io/demos/?lang=en&film=returns)
+[简体中文](aftercare.zh-CN.md) · [Install the two services together](https://github.com/SenSMon3/triage-desk) · [Try a store order](https://sensmon3.github.io/triage-desk/returns/?lang=en&view=shop) · [Watch the installed app](https://sensmon3.github.io/demos/?lang=en&film=shop)
 
 A buyer asks to return a bag on day 14. The shop allows 14 days. Signal Yard checks the date, cites the policy and suggests a reply. If the buyer says the zipper broke, the same order goes to a person for a fault check.
 
-The result is private to staff. Staff decide whether to accept the return, supply shipping instructions and record any refund made through the shop’s payment provider. Signal Yard has no payment or customer messaging credentials.
+Only staff can read the assessment and the suggested reply. Staff decide whether to accept the return. Regular orders use a manual receipt after payment. In the [Vendure sandbox](https://github.com/SenSMon3/triage-desk/blob/main/deploy/README.md#vendure-sandbox), the desk checks the return label, requires inspection and looks up the test payment. Signal Yard receives neither the shop login nor the buyer code.
+
+The sandbox runs this worker with its local rules. It ignores model environment variables. The [browser walkthrough](https://sensmon3.github.io/triage-desk/returns/?lang=en&view=shop) uses an exported copy of those rules and sample orders. No worker runs on GitHub Pages.
 
 ## Run a separate worker
 

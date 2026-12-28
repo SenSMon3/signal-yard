@@ -1,10 +1,12 @@
 # 用 Signal Yard 初审退货申请
 
-[English](aftercare.md) · [安装整套售后系统](https://github.com/SenSMon3/triage-desk/blob/main/README.zh-CN.md) · [在线试用](https://sensmon3.github.io/triage-desk/returns/?lang=zh) · [安装版实录](https://sensmon3.github.io/demos/?lang=zh&film=returns)
+[English](aftercare.md) · [安装整套售后系统](https://github.com/SenSMon3/triage-desk/blob/main/README.zh-CN.md) · [在线试用](https://sensmon3.github.io/triage-desk/returns/?lang=zh&view=shop) · [安装版实录](https://sensmon3.github.io/demos/?lang=zh&film=shop)
 
 店铺支持签收后 14 天内退货。买家在第 14 天申请退一个包，理由是买错了。Signal Yard 会核对日期，引用店铺条款，给客服一份回复草稿。如果买家还提到拉链坏了，客服会看到一条核实质量问题的提醒。
 
-初审结果只给客服看。客服决定是否同意退货，并告诉买家寄到哪里。店铺通过原支付渠道退款后，客服回到 Triage Desk 登记凭证。
+初审结果和回复草稿只给客服看。客服决定是否同意退货。普通店铺在原支付渠道退款后，回到 Triage Desk 登记凭证。在 [Vendure 沙箱](https://github.com/SenSMon3/triage-desk/blob/main/deploy/README.zh-CN.md#用-vendure-试一笔退款)里，Triage Desk 会核对退件运单，等客服验货，再查测试退款记录。Signal Yard 拿不到店铺密钥和买家查询码。
+
+沙箱只用本地规则，不读取环境里的模型配置。在线演示用的是同一套规则导出的副本和示例订单。实际的初审进程在安装版里运行。
 
 ## 单独启动 worker
 
