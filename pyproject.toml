@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "signal-yard"
-version = "0.2.0"
+version = "0.3.0"
 description = "A Python agent harness with resumable tools, per-turn confirmation and evidence checks"
 readme = "README.md"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -29,7 +29,7 @@ include-package-data = false
 packages = ["signal_yard", "signal_yard.fixture"]
 
 [tool.setuptools.package-data]
-signal_yard = ["skillpacks/*/SKILL.md"]
+signal_yard = ["skillpacks/*/SKILL.md", "handbook/returns.md"]
 
 [tool.ruff]
 target-version = "py311"

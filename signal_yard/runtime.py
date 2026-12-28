@@ -426,7 +426,9 @@ class Harness:
         self.quotes_only = quotes_only
         self.trace = trace
 
-    def _pull(self, worker: str) -> tuple[Session | None, list[Result]]:
+    def _pull(
+        self, worker: str, only_thread: str | None = None
+    ) -> tuple[Session | None, list[Result]]:
         # A dynamic __getattr__ is not a declaration of a binding. Capture the
         # policy once so replacing harness.policy cannot retarget an active turn.
         policy = self.policy
@@ -442,12 +444,14 @@ class Harness:
             max_retries=self.max_retries,
             binding_id=binding_id,
             confirmation_tools=tuple(self.confirmations),
+            only_thread=only_thread,
         )
         session = Session(self, lease, policy=policy) if lease else None
         return session, [Result(**row) for row in expired]
 
-    def claim(self, worker: str) -> Session | None:
-        return self._pull(worker)[0]
+    def claim(self, worker: str, *, only_thread: str | None = None) -> Session | None:
+        """Use only_thread when another system already leased a specific request."""
+        return self._pull(worker, only_thread)[0]
 
     def drain(self, jobs: int = 2) -> list[Result]:
         """Work until there are no immediately claimable revisions. Waiting doesn't block."""

@@ -384,6 +384,7 @@ class Store:
         max_attempts: int = 3,
         retry_window: float | None = None,
         max_retries: int = 2,
+        only_thread: str | None = None,
     ) -> Lease | None:
         return self.claim_batch(
             worker,
@@ -392,6 +393,7 @@ class Store:
             max_attempts=max_attempts,
             retry_window=retry_window,
             max_retries=max_retries,
+            only_thread=only_thread,
         )[0]
 
     def claim_batch(
@@ -405,11 +407,16 @@ class Store:
         retry_window: float | None = None,
         max_retries: int = 2,
         binding_id: str | None = None,
+        only_thread: str | None = None,
     ) -> tuple[Lease | None, list[dict]]:
         """Claim one lease and report only the failures committed by this transaction."""
         if not worker.strip() or type(max_attempts) is not int or max_attempts < 1:
             raise ValueError("Worker and a positive attempt limit are required")
         validate_retry_policy(retry_window, max_retries)
+        if only_thread is not None and (
+            not isinstance(only_thread, str) or not only_thread.strip()
+        ):
+            raise ValueError("Expected a nonblank thread id")
         if binding_id is not None and (
             type(binding_id) is not str or not re.fullmatch("[0-9a-f]{64}", binding_id)
         ):
@@ -419,6 +426,10 @@ class Store:
             _confirmations(db, confirmation_tools)
             now = _sample(now)
             until = _deadline(now, ttl)
+            # A caller with an external lease may only claim, expire or fail
+            # its own thread. Preserve the indexed queue scan for ordinary workers.
+            scope = "" if only_thread is None else " AND t.thread=?"
+            params = (now,) if only_thread is None else (now, only_thread)
             while True:
                 # Break ties by the current revision's arrival, so a reply on an
                 # old thread cannot jump ahead of another equally ready request.
@@ -426,8 +437,10 @@ class Store:
                     """SELECT t.*,b.binding_id FROM threads t JOIN messages m
                        ON m.thread=t.thread AND m.rev=t.rev AND m.role='user'
                        LEFT JOIN worker_bindings b ON b.thread=t.thread AND b.rev=t.rev
-                       WHERE t.ready_at<=? ORDER BY t.ready_at,m.id LIMIT 1""",
-                    (now,),
+                       WHERE t.ready_at<=?"""
+                    + scope
+                    + " ORDER BY t.ready_at,m.id LIMIT 1",
+                    params,
                 ).fetchone()
                 if row is None:
                     return None, failures

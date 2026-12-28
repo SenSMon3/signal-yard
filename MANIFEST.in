@@ -3,6 +3,7 @@ include README.zh-CN.md OPERATIONS.md CONTRIBUTING.md
 include .github/workflows/ci.yml
 include lab/*.py
 include examples/comment.json examples/follow-up.json examples/returns.md
+include signal_yard/handbook/returns.md
 include examples/contenders.json examples/intent-eval.json examples/skill-eval.json
 include examples/return-window.wat
 
