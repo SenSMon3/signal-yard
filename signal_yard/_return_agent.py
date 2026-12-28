@@ -16,7 +16,7 @@ from .runtime import Harness
 from .store import Store
 from .workspace import Workspace, bounded_text
 
-_VERSION = "aftercare/v1"
+_VERSION = "aftercare/v2"
 _ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 

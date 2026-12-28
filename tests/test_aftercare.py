@@ -101,6 +101,22 @@ class Routing(Fixture):
                 self.assertTrue(answer["eligible"])
                 self.assertEqual(answer["decision"], "MANUAL_REVIEW")
 
+    def test_safety_concerns_take_priority_over_reason_and_model(self):
+        self.agent.classifier = Mock()
+        for note, reason, lang in (
+            ("The plug started smoking seconds after I plugged it in.", "CHANGE_MIND", "en"),
+            ("A swollen battery. Can I exchange this?", "WRONG_ITEM", "en"),
+            ("外包装没问题，机器一插电就冒烟。", "DAMAGED", "zh"),
+            ("能换一个吗？充电器有股焦味。", "OTHER", "zh"),
+        ):
+            with self.subTest(detail=note):
+                row = self.agent.assess(job(detail=note, reason=reason, lang=lang))
+                self.assertEqual(row["source"], "rules")
+                self.assertEqual(row["decision"], "MANUAL_REVIEW")
+                for field in ("summary", "draft"):
+                    self.assertIn("安全" if lang == "zh" else "safety", row[field])
+        self.agent.classifier.classify.assert_not_called()
+
     def test_exchange_and_partial_refund_notes_need_a_person(self):
         self.agent.classifier = Mock()
         for note in (

@@ -28,6 +28,15 @@ def _note(text: str) -> dict:
     return {"role": "user", "content": json.dumps({"note": text}, ensure_ascii=False)}
 
 
+# These notes need a specialist even if a buyer picked "wrong item" or
+# requested an exchange. Skip the model and ordinary shipping instructions.
+_HAZARD = re.compile(
+    r"\b(?:smok(?:e|es|ing|ed)|sparks?|sparking|caught fire|burning smell|"
+    r"smells? (?:like )?(?:burning|burnt)|overheat\w*|(?:swollen|swelling) batter\w*|"
+    r"battery (?:bulg\w*|swell\w*|is swollen)|electric shock|injur\w*|unsafe)\b"
+    r"|冒烟|冒火|火花|起火|着火|焦味|烧焦|焦糊|电池.{0,3}(?:鼓包|膨胀)|触电|漏电|过热|受伤|安全问题",
+    re.I,
+)
 _DAMAGE = re.compile(
     r"\b(?:damag\w*|defect\w*|faulty|broken|broke|cracked|leak\w*|shatter\w*|"
     r"missing\s+(?:part|piece)\w*|(?:doesn['’]t|does not|won['’]t)\s+work)\b"
@@ -116,6 +125,8 @@ class Intake:
     @classmethod
     def assess(cls, reason: str, detail: str, model: Classifier | None) -> Intake:
         # Neither structured damage reports nor local warning signs can be downgraded.
+        if _HAZARD.search(detail):
+            return cls("SAFETY")
         if reason in {"WRONG_ITEM", "DAMAGED"}:
             return cls(reason)
         for pattern, label in (
@@ -140,6 +151,10 @@ class Intake:
 # Wording is owned by the merchant, not by the model. Each pair contains
 # a private staff instruction and a draft for a human to review.
 _EN = {
+    "SAFETY": (
+        "Possible safety issue. Refer this to the product safety team before arranging a return.",
+        "We’ve flagged this for a safety review. Please wait for us to confirm how to handle the item.",
+    ),
     "DAMAGED": (
         "Possible damage. Check the fault and ask for photos if needed, even after the usual deadline.",
         "Could you describe the damage and keep the packaging? Please wait for instructions before sending anything back.",
@@ -166,6 +181,10 @@ _EN = {
     ),
 }
 _ZH = {
+    "SAFETY": (
+        "留言提到了安全隐患。先转交负责产品安全的同事核实，暂缓安排寄回。",
+        "我们会先核实你提到的安全问题，确认处理方式后再联系你。",
+    ),
     "DAMAGED": (
         "可能有破损或质量问题。请核实故障，必要时补看照片，超期也要单独处理。",
         "麻烦描述一下哪里有问题，先保留包装，等我们确认寄回方式。",
